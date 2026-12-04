@@ -2,7 +2,11 @@
 
 A [Stack-chan](https://github.com/stack-chan/stack-chan) style desktop robot built around the [ESP-Mosaico](https://mosaico.ai) instead of an M5Stack.
 
-![MosaicoChan head assembly](case/docs/assembly.png)
+![Concept render of the MosaicoChan head: a black cube with the ESP-Mosaico on the front showing a smiling face](docs/images/concept-render.jpg)
+
+*Concept render, generated with AI from the CAD drawings. It is not a photo: nothing has been printed yet. The exact geometry is in the drawing below.*
+
+![MosaicoChan head assembly, CAD drawing](case/docs/assembly.png)
 
 > **Status: v0.2, not printed or assembled yet.** The dock was modelled from measurements of the official ESP-Mosaico enclosure and the Stack-chan shell. Expect to adjust tolerances after the first print. See [what is verified](#what-is-verified-and-what-is-not).
 
