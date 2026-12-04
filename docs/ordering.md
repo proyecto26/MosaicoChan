@@ -31,31 +31,7 @@ The dock price is for v0.1. The v0.2 dock has almost the same volume (15.47 cm3 
 - Product description: "Plastic Enclosure" for the dock and shell, "Plastic Base" for the feet, "Plastic Bracket" for the brackets. The field is required and is used for the customs declaration.
 - At quote time the service flags walls it considers thin. The dock has no wall under 1.2 mm and is not flagged.
 - After the order is placed, the file review can raise a "< 0.8mm wall thickness detected" error and ask whether you accept the risk. It did for the Stack-chan shell. The thin spots are the 0.5 mm deep side engraving and a few small edge details that the stock Stack-chan shell already has; the walls themselves are 1.95 mm thick. Accepting it risks soft or partly filled lettering, not the structure. `case/shell_mosaicochan` differs from the stock shell only inside the engraving (checked with a boolean difference of the two STEP files).
-
-## Battery module parts are a separate order
-
-The ESP-Mosaico battery modules are not part of the robot. Two different designs exist, and their files must not be mixed:
-
-| Battery design | Files | Goes with |
-|---|---|---|
-| Community back battery ([mosaico.ai](https://mosaico.ai/en/hardware/A4C5Q2GQRuwQ)) | `shell`, `top_cover`, `slide_button` (STEP from the project zip) | The community PCB from oshwhub, a 902540 cell, 8 x 4 x 4 magnets, ST1.5 x 5 screws |
-| Official battery base ([MakerWorld 3716860](https://makerworld.com/en/models/3716860-esp-mosaico-battery-base-module)) | `esp-mosaico_battery_base.stl` (the service splits it into a base and a lid) | The official power-bank PCB, an 803232 cell, 4 x 4 x 10 magnets, M2 x 6 screws |
-
-The official base was designed for home FDM printing: a wall-thickness check of its STL finds about 834 mm² of walls between 0.45 and 0.8 mm, so a print service will flag it.
-
-What the JLC3DP file review reported on 2026-12-04 (SLA, Imagine Black resin):
-
-| File | Size (cm) | Volume | Review result |
-|---|---|---|---|
-| `slide_button.step` (community) | 1 x 0.45 x 0.31 | 0.07 cm³ | < 0.8 mm wall thickness |
-| `shell.step` (community) | 4.5 x 4.5 x 1.16 | 4.95 cm³ | < 0.8 mm wall thickness |
-| `top_cover.step` (community) | 4.29 x 4.29 x 0.11 | 1.84 cm³ | < 0.8 mm wall thickness |
-| `part_0.stl` (official base) | 4.49 x 4.49 x 1.11 | 5.51 cm³ | bad edges, near bad edges, planar holes, multiple shells, possible noise shells, < 0.8 mm wall thickness |
-| `part_1.stl` (official lid) | 4.27 x 4.27 x 0.75 | 1.81 cm³ | < 0.8 mm wall thickness |
-
-For the robot parts in MJF nylon, only the shell was flagged (< 0.8 mm, see above). The dock, feet and both brackets passed.
-
-Imagine Black resin softens at about 46 °C and is brittle in thin sections. The community top cover is a 1.1 mm plate next to a charging LiPo, so a tougher material, or printing it at home in PETG as its author did, is the safer choice.
+- In the 2026-12-04 review, in MJF nylon, the shell was the only flagged part. The dock, feet and both brackets passed.
 
 ## Cost notes
 
