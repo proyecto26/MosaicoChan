@@ -1,10 +1,11 @@
-"""MosaicoChan dock v0.1
+"""MosaicoChan dock v0.2
 
 A front plate that replaces the M5Stack core on a Stack-chan v0 shell
 (shell_SCS0009) and holds an ESP-Mosaico instead:
 
-  * 2 magnets (4 x 4 x 10 mm) behind a 1.3 mm skin, at the same position the
-    official ESP-Mosaico battery base uses.
+  * 2 magnets (10 x 5 x 3 mm, a size that is easy to buy) behind a 1.3 mm
+    skin, over the position the official ESP-Mosaico battery base uses.
+    The pocket also takes two stacked 10 x 5 x 2 or one 10 x 4 x 4.
   * An "ear" on the right side that hides a 2x10 right-angle pin header.
     The Mosaico slides onto it from the left, so power, servo UART and I2C
     all go through the right module slot (H1) with no visible cable.
@@ -41,9 +42,12 @@ T = 5.5                   # plate thickness
 SKIN = 1.3                # plastic left between magnet and Mosaico
 FIT = 0.2                 # clearance around the Mosaico
 
-# Magnets (same place as the official battery base: mid left / mid right)
-MAG_X = 18.92
-MAG_SIZE = (4.1, 10.4)    # pocket in X and Z for a 4 x 4 x 10 mm magnet
+# Magnets, mid left / mid right. The official battery base has its magnets
+# centred at X = 18.92. The pocket is 0.62 mm further in so that a 5 mm wide
+# magnet still leaves a 1.3 mm wall to the wire slot.
+MAG_X = 18.3
+MAG_SIZE = (5.2, 10.4)    # pocket in X and Z for a 10 x 5 mm magnet
+MAG_T = 3.0               # magnet thickness; the pocket is T - SKIN deep
 
 # M3 nut traps (front face, hidden under the Mosaico)
 M3_CLEAR = 3.4

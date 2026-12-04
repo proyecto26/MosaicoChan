@@ -1,4 +1,4 @@
-# Design decisions (v0.1)
+# Design decisions (v0.2)
 
 These are the choices behind the first MosaicoChan design, with the measurements they rest on.
 
@@ -55,7 +55,8 @@ The base is planned for v0.2. It needs the real dimensions of the holder and the
 
 **Decision:** two magnets hold the Mosaico against the dock, and it slides sideways onto a fixed 2x10 pin header.
 
-- Magnet positions are copied from the official battery base: centred on the left and right edges, 18.92 mm from the centre. The official base leaves about 0.85 mm of plastic over them; the dock uses 1.3 mm so that no wall is thinner than 1.2 mm, which print services ask for.
+- Magnet positions follow the official battery base, which has its magnets centred on the left and right edges, 18.92 mm from the centre. The official base leaves about 0.85 mm of plastic over them; the dock uses 1.3 mm so that no wall is thinner than 1.2 mm, which print services ask for.
+- Since v0.2 the pockets take 10 x 5 x 3 mm magnets. The official base uses 4 x 4 x 10 mm, a size that is hard to find in small quantities, while 10 x 5 x 3 is sold everywhere. The pockets moved 0.62 mm towards the centre (18.3 mm) so the wider magnet keeps a 1.3 mm wall to the wire slot. A 10 x 5 magnet still covers the 4 x 10 footprint of the official position almost completely.
 - The side slots have 2 x 10 holes at 2.54 mm pitch, centred on the edge, 2.23 mm and 4.77 mm from the back face. The ear of the dock holds a right-angle header at that height.
 - Two lips 1.8 mm tall guide the slide. They are lower than the USB-C port (2.2 mm from the back) so the port and the buttons stay usable.
 - The left side is open. That is where the Mosaico slides in, and where the camera module plugs.

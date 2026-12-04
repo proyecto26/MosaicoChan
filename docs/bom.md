@@ -1,4 +1,6 @@
-# Bill of materials (v0.1)
+# Bill of materials (v0.2)
+
+Quantities are for one robot.
 
 ## Electronics
 
@@ -24,7 +26,7 @@
 | Qty | Part | Notes |
 |---|---|---|
 | 1 | 2x10 right-angle male pin header, 2.54 mm | Plugs into the right slot of the Mosaico |
-| 2 | Neodymium magnet 4 x 4 x 10 mm | Same size as the official battery base |
+| 2 | Neodymium magnet 10 x 5 x 3 mm, magnetised through the 3 mm | Two stacked 10 x 5 x 2 or one 10 x 4 x 4 also fit the pocket |
 | 4 | M3 hex nut | Captive in the dock |
 | 4 | M3 x 10 screw | From inside the shell into the dock |
 | | Epoxy or cyanoacrylate glue | Magnets and header |
@@ -46,6 +48,15 @@ From the [Stack-chan case v0 guide](https://github.com/stack-chan/stack-chan/blo
 | 1 | Shell | `case/third_party/stack-chan/shell_SCS0009` |
 | 1 | Feet | `case/third_party/stack-chan/feet_SCS0009` |
 | 1 | Bracket, front and back | `case/third_party/stack-chan/bracket_SCS0009_f` and `_b` |
+
+## Buying notes
+
+- **Magnets.** 10 x 5 x 3 mm blocks come in packs of 20 for a few dollars. Check the polarity against the Mosaico before gluing: hold the magnet on the back of the Mosaico, mark the outer face, and put that face towards the skin of the pocket.
+- **Right-angle header.** Sold in bags of 10 as "2x10 double row right angle male, 2.54 mm". A 2x20 strip cut in half also works.
+- **SD3078.** The breakout with a CR1220 holder is the common one.
+- **Small hardware.** M3 nuts, M3 x 10 screws, M2 screws, the resistor, the capacitor and wire are cheaper at a local electronics shop than shipped one by one.
+- **18650 cells** are restricted in air mail. Buy them locally.
+- **Printed parts.** See [ordering.md](ordering.md) for the settings and prices of a print service order.
 
 ## Not needed with the dock
 
