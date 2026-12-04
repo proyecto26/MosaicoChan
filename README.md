@@ -9,7 +9,7 @@ A [Stack-chan](https://github.com/stack-chan/stack-chan) style desktop robot bui
 | ![3/4 front view from the left](docs/images/photos/front_left.jpg) | ![3/4 front view from the right, with the mosaico-chan engraving](docs/images/photos/front_right.jpg) | ![Side view](docs/images/photos/side.jpg) |
 | ![Back view, open shell with the servo bracket](docs/images/photos/back.jpg) | ![Head tilted up 30 degrees](docs/images/photos/tilt30.jpg) | ![Head turned 40 degrees](docs/images/photos/pan40.jpg) |
 
-*AI-generated photos, not real ones: nothing has been printed yet. Codex made each one from a CAD render of the full assembly, used for the geometry, plus an earlier concept photo, used only for the setting and light. The screen face and the desk are invented. The exact geometry is in the drawing below and in [docs/validation.md](docs/validation.md).*
+*AI-generated photos, not real ones: nothing has been printed yet. Codex made each one from a CAD render of the full assembly, used for the geometry, product images of the ESP-Mosaico, used for the module in its black version, and an earlier concept photo, used only for the setting and light. The screen face and the desk are invented, and the pin labels on the module are not legible. The exact geometry is in the drawing below and in [docs/validation.md](docs/validation.md).*
 
 ![MosaicoChan head assembly, CAD drawing](case/docs/assembly.png)
 
