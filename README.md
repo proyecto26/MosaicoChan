@@ -33,7 +33,7 @@ Everything needed is in [`case/`](case/).
 | Part | File | Notes |
 |---|---|---|
 | Mosaico dock | [`case/mosaico_dock.step`](case/mosaico_dock.step), `.stl` | New. CadQuery source in `case/src` |
-| Shell | [`case/third_party/stack-chan/shell_SCS0009`](case/third_party/stack-chan/) | From Stack-chan, used as is |
+| Shell | [`case/shell_mosaicochan`](case/) | Stack-chan `shell_SCS0009` with the side engraving changed from "stack-chan" to "mosaico-chan" |
 | Feet | `case/third_party/stack-chan/feet_SCS0009` | From Stack-chan, used as is |
 | Bracket | `case/third_party/stack-chan/bracket_SCS0009_f`, `_b` | From Stack-chan, used as is |
 
@@ -71,7 +71,7 @@ The battery parts (cell, holder, charge module, switch) are for the base, which 
 
 **Print them yourself.** PLA or PETG, 0.2 mm layers. Print the dock with its back face on the bed and supports inside the ear.
 
-**Order them.** Any service that accepts STEP or STL works. Upload `case/mosaico_dock.step` plus the shell, feet and two bracket files from `case/third_party/stack-chan`. For a robot that moves, prefer a tough material (MJF nylon or FDM PETG) over standard SLA resin, which is brittle around screws. The dock has no wall thinner than 1.2 mm. [docs/ordering.md](docs/ordering.md) has the settings and reference prices of a real quote.
+**Order them.** Any service that accepts STEP or STL works. Upload `case/mosaico_dock.step` and `case/shell_mosaicochan.step`, plus the feet and two bracket files from `case/third_party/stack-chan`. For a robot that moves, prefer a tough material (MJF nylon or FDM PETG) over standard SLA resin, which is brittle around screws. The dock has no wall thinner than 1.2 mm. [docs/ordering.md](docs/ordering.md) has the settings and reference prices of a real quote.
 
 ## What is verified and what is not
 

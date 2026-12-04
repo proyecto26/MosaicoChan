@@ -9,7 +9,7 @@ Upload the STL files one by one. Zip files and multi-body STEP assemblies are no
 | Part | File | Size (mm) |
 |---|---|---|
 | Mosaico dock | `case/mosaico_dock.stl` | 58.6 x 13.7 x 54 |
-| Shell | `case/third_party/stack-chan/shell_SCS0009.stl` | 54 x 42.5 x 54 |
+| Shell | `case/shell_mosaicochan.stl` | 54 x 42.5 x 54 |
 | Feet | `case/third_party/stack-chan/feet_SCS0009.stl` | 48 x 37 x 8.2 |
 | Bracket, front | `case/third_party/stack-chan/bracket_SCS0009_f.stl` | 41.2 x 19.6 x 39.8 |
 | Bracket, back | `case/third_party/stack-chan/bracket_SCS0009_b.stl` | 25.5 x 10.6 x 39.8 |

@@ -10,7 +10,7 @@ No STEP file in the repo was changed; the assembly below exists only in the expo
 | --- | --- | --- |
 | feet | `case/third_party/stack-chan/feet_SCS0009.step` | as imported, Z up, base on Z = 0 |
 | bracket_f, bracket_b | `case/third_party/stack-chan/bracket_SCS0009.step` | (0.7, 4.7, 12.8) |
-| shell | `case/third_party/stack-chan/shell_SCS0009.step` | (0.7, -17.5, 37.4) |
+| shell | `case/shell_mosaicochan.step` | (0.7, -17.5, 37.4) |
 | dock | `case/mosaico_dock.step` (v0.2) | (0.7, -17.5, 37.4) |
 | mosaico_block | 44.9 x 44.9 x 11.1 mm dummy, R3 corners, Y -16.6 to -5.5 | (0.7, -17.5, 37.4) |
 
@@ -50,10 +50,10 @@ the bracket would touch the feet at Z = 11.79. The real seat height is set by th
 | feet | 48.0 x 37.0 x 8.2 | 13 410 | 13.54 |
 | bracket_f | 41.2 x 19.6 x 39.8 | 3 912 | 3.95 |
 | bracket_b | 25.5 x 10.6 x 39.8 | 3 903 | 3.94 |
-| shell | 54.0 x 42.5 x 54.0 | 15 100 | 15.25 |
+| shell | 54.0 x 42.5 x 54.0 | 15 105 | 15.26 |
 | dock | 58.6 x 13.7 x 54.0 | 15 466 | 15.62 |
 | mosaico_block (dummy) | 44.9 x 11.1 x 44.9 | 22 292 | 22.51 |
-| **Total** | | | **74.82** |
+| **Total** | | | **74.83** |
 
 Centre of mass of the whole robot (feet frame):
 
@@ -80,7 +80,7 @@ These are CAD renders on a white background, not photos.
 The exported `mosaicochan_assembly.glb` was imported into Blender through its MCP server and checked independently of SolidCraft:
 
 * Bounding boxes of all six parts match the SolidCraft numbers to 0.01 mm, so the export kept the assembly placement.
-* Mesh volumes match within 0.1 % (for example shell 15 103 vs 15 100 mm³, dock 15 465 vs 15 466 mm³).
+* Mesh volumes match within 0.1 % (for example shell 15 109 vs 15 105 mm³, dock 15 465 vs 15 466 mm³).
 * Every part is watertight once the glTF seam vertices are merged (0 non-manifold edges).
 * Triangle collision tests (BVH overlap) give the same answers as SolidCraft. At tilt 0 the only contacts are the faces of the dock touching the shell and the Mosaico block, which are touching by design. Tilt is clear from -5 to +45 degrees and collides with the feet at -10. Pan is clear at every 30 degree step.
 
@@ -94,3 +94,7 @@ The exported `mosaicochan_assembly.glb` was imported into Blender through its MC
 * Tilt 30: the head is raised by about the same angle and the base stays flat.
 * Pan 40: the first attempt barely showed the turn, so it was generated again with a more explicit description of the pose. The image in the folder is the second one.
 * Back and 3/4 right: the details inside the open back and the small holes on the right side are only approximate.
+
+## Shell with the MosaicoChan label
+
+The shell in this check is `case/shell_mosaicochan.step`: the Stack-chan shell with its side engraving changed to "mosaico-chan". The change is limited to the outer 0.5 mm of the right wall, so the bounding box is identical and volume grows by 5.7 mm³. All the checks above were run again with it and give the same results.

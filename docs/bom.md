@@ -48,7 +48,7 @@ From the [Stack-chan case v0 guide](https://github.com/stack-chan/stack-chan/blo
 | Qty | Part | File |
 |---|---|---|
 | 1 | Mosaico dock | `case/mosaico_dock.step` or `.stl` |
-| 1 | Shell | `case/third_party/stack-chan/shell_SCS0009` |
+| 1 | Shell | `case/shell_mosaicochan` |
 | 1 | Feet | `case/third_party/stack-chan/feet_SCS0009` |
 | 1 | Bracket, front and back | `case/third_party/stack-chan/bracket_SCS0009_f` and `_b` |
 
