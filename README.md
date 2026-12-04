@@ -2,15 +2,14 @@
 
 A [Stack-chan](https://github.com/stack-chan/stack-chan) style desktop robot built around the [ESP-Mosaico](https://mosaico.ai) instead of an M5Stack.
 
-![Concept render of the MosaicoChan head: a black cube with the ESP-Mosaico on the front showing a smiling face](docs/images/concept-render.jpg)
-
-*Concept render, generated with AI from the CAD drawings. It is not a photo: nothing has been printed yet. The exact geometry is in the drawing below.*
+![MosaicoChan on a desk: a black cube head with the ESP-Mosaico on the front showing a smiling face, on a low two-pad base](docs/images/photos/hero.jpg)
 
 | | | |
 | --- | --- | --- |
-| ![3/4 front view](docs/images/ai-renders/34_front_left.jpg) | ![Head tilted up 30 degrees](docs/images/ai-renders/tilt30_side.jpg) | ![Head turned 40 degrees](docs/images/ai-renders/pan40_34_front.jpg) |
+| ![3/4 front view from the left](docs/images/photos/front_left.jpg) | ![3/4 front view from the right, with the mosaico-chan engraving](docs/images/photos/front_right.jpg) | ![Side view](docs/images/photos/side.jpg) |
+| ![Back view, open shell with the servo bracket](docs/images/photos/back.jpg) | ![Head tilted up 30 degrees](docs/images/photos/tilt30.jpg) | ![Head turned 40 degrees](docs/images/photos/pan40.jpg) |
 
-*More AI-generated views, made from CAD renders of the full assembly and checked against them in Blender ([docs/validation.md](docs/validation.md)).*
+*AI-generated photos, not real ones: nothing has been printed yet. Codex made each one from a CAD render of the full assembly, used for the geometry, plus an earlier concept photo, used only for the setting and light. The screen face and the desk are invented. The exact geometry is in the drawing below and in [docs/validation.md](docs/validation.md).*
 
 ![MosaicoChan head assembly, CAD drawing](case/docs/assembly.png)
 

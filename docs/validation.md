@@ -99,3 +99,7 @@ The exported `mosaicochan_assembly.glb` was imported into Blender through its MC
 ## Shell with the MosaicoChan label
 
 The shell in this check is `case/shell_mosaicochan.step`: the Stack-chan shell with its side engraving changed to "mosaico-chan". The change is limited to the outer 0.5 mm of the right wall, so the bounding box is identical and volume grows by 5.7 mm³. All the checks above were run again with it and give the same results.
+
+## Desk photos (AI generated)
+
+`docs/images/photos/` holds the README pictures: a 16:9 hero and six 9:16 portrait shots (3/4 left, 3/4 right, side, back, tilt 30, pan 40). Codex made each one from two references: the matching CAD render from `case/docs/renders/`, which sets the geometry, and the earlier head-only concept photo, used only for the setting, light and screen face. Each image was compared with its CAD render. All keep the shell holes and slot, the dock screws, the ear block, the bracket in the open back and the two-pad base. The 3/4 right view shows the "mosaico-chan" engraving, reading from bottom to top. The pan 40 view shows the turn about as much as its CAD render does. These are illustrations, not photos of a printed robot.
