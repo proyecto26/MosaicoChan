@@ -73,6 +73,7 @@ Verified in CAD:
 - The dock is a valid solid and exports a watertight STL.
 - It does not intersect the Stack-chan `shell_SCS0009` STEP or a 44.9 x 44.9 x 11.1 mm block in the Mosaico position.
 - Header pin positions, magnet positions and the M3 pattern come from direct measurement of the official STL and STEP files.
+- The full robot (feet, bracket, shell, dock and a Mosaico block) has no interference at rest, pans freely and tilts from -5 to +45 degrees without collision; at -6 degrees the dock hits the feet. Details, masses and renders in [docs/validation.md](docs/validation.md).
 
 Not verified yet:
 - No part has been printed. Fit, magnet strength and header alignment are untested.
