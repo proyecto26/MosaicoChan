@@ -41,7 +41,21 @@ The ESP-Mosaico battery modules are not part of the robot. Two different designs
 | Community back battery ([mosaico.ai](https://mosaico.ai/en/hardware/A4C5Q2GQRuwQ)) | `shell`, `top_cover`, `slide_button` (STEP from the project zip) | The community PCB from oshwhub, a 902540 cell, 8 x 4 x 4 magnets, ST1.5 x 5 screws |
 | Official battery base ([MakerWorld 3716860](https://makerworld.com/en/models/3716860-esp-mosaico-battery-base-module)) | `esp-mosaico_battery_base.stl` (the service splits it into a base and a lid) | The official power-bank PCB, an 803232 cell, 4 x 4 x 10 magnets, M2 x 6 screws |
 
-The official base was designed for home FDM printing: a wall-thickness check of its STL finds about 834 mm² of walls between 0.45 and 0.8 mm, so a print service will flag it. The community top cover is a 1.1 mm plate and the slide button is under 1 cm³, so they are also likely to be flagged; their exact warnings were not recorded here.
+The official base was designed for home FDM printing: a wall-thickness check of its STL finds about 834 mm² of walls between 0.45 and 0.8 mm, so a print service will flag it.
+
+What the JLC3DP file review reported on 2026-12-04 (SLA, Imagine Black resin):
+
+| File | Size (cm) | Volume | Review result |
+|---|---|---|---|
+| `slide_button.step` (community) | 1 x 0.45 x 0.31 | 0.07 cm³ | < 0.8 mm wall thickness |
+| `shell.step` (community) | 4.5 x 4.5 x 1.16 | 4.95 cm³ | < 0.8 mm wall thickness |
+| `top_cover.step` (community) | 4.29 x 4.29 x 0.11 | 1.84 cm³ | < 0.8 mm wall thickness |
+| `part_0.stl` (official base) | 4.49 x 4.49 x 1.11 | 5.51 cm³ | bad edges, near bad edges, planar holes, multiple shells, possible noise shells, < 0.8 mm wall thickness |
+| `part_1.stl` (official lid) | 4.27 x 4.27 x 0.75 | 1.81 cm³ | < 0.8 mm wall thickness |
+
+For the robot parts in MJF nylon, only the shell was flagged (< 0.8 mm, see above). The dock, feet and both brackets passed.
+
+Imagine Black resin softens at about 46 °C and is brittle in thin sections. The community top cover is a 1.1 mm plate next to a charging LiPo, so a tougher material, or printing it at home in PETG as its author did, is the safer choice.
 
 ## Cost notes
 
