@@ -1,0 +1,52 @@
+# Bill of materials (v0.1)
+
+## Electronics
+
+| Qty | Part | Notes |
+|---|---|---|
+| 1 | ESP-Mosaico core unit, V1.2 | |
+| 2 | Feetech SCS0009 serial bus servo | Pan and tilt |
+| 1 | PN532 NFC V3 module | I2C mode |
+| 1 | APDS-9960 proximity, light and gesture sensor | |
+| 1 | MPR121 capacitive touch module | |
+| 1 | SD3078 RTC module | |
+| 1 | EVE INR18650 cell, 3.6 V 2500 mAh | |
+| 1 | 18650 holder, panel-mount type | |
+| 1 | USB-C charge and 5 V 2 A boost module | |
+| 1 | SS-12D00 slide switch | |
+| 1 | 1000 uF 50 V electrolytic capacitor | Across the servo supply |
+| 1 | 1 kOhm resistor | Servo bus TX |
+| 1 | JST 2-pin connector pair with cable | Power from base to head |
+| | Thin stranded wire, 26 to 28 AWG | Header to sensors and servos |
+
+## For the dock
+
+| Qty | Part | Notes |
+|---|---|---|
+| 1 | 2x10 right-angle male pin header, 2.54 mm | Plugs into the right slot of the Mosaico |
+| 2 | Neodymium magnet 4 x 4 x 10 mm | Same size as the official battery base |
+| 4 | M3 hex nut | Captive in the dock |
+| 4 | M3 x 10 screw | From inside the shell into the dock |
+| | Epoxy or cyanoacrylate glue | Magnets and header |
+
+## For the Stack-chan parts
+
+From the [Stack-chan case v0 guide](https://github.com/stack-chan/stack-chan/blob/3834f06d8430e006380d530852ccc43b9c986671/case/README.md):
+
+| Qty | Part |
+|---|---|
+| 4 | M2 x 4 screw |
+| 2 | M2 x 8 screw |
+
+## Printed parts
+
+| Qty | Part | File |
+|---|---|---|
+| 1 | Mosaico dock | `case/mosaico_dock.step` or `.stl` |
+| 1 | Shell | `shell_SCS0009` from Stack-chan |
+| 1 | Feet | `feet_SCS0009` from Stack-chan |
+| 1 | Bracket, front and back | `bracket_SCS0009_f` and `_b` from Stack-chan |
+
+## Not needed with the dock
+
+The first parts list for this project had two long-pin 10-pin female headers and Dupont jumper wires, to plug into the side slot from outside. The dock replaces them with the right-angle header and soldered wires. Keep them for bench testing before the dock is printed.

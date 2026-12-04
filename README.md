@@ -1,1 +1,87 @@
 # MosaicoChan
+
+A [Stack-chan](https://github.com/stack-chan/stack-chan) style desktop robot built around the [ESP-Mosaico](https://mosaico.ai) instead of an M5Stack.
+
+![MosaicoChan head assembly](case/docs/assembly.png)
+
+> **Status: v0.1, not printed or assembled yet.** The dock was modelled from measurements of the official ESP-Mosaico enclosure and the Stack-chan shell. Expect to adjust tolerances after the first print. See [what is verified](#what-is-verified-and-what-is-not).
+
+## How it works
+
+The ESP-Mosaico is 44.9 x 44.9 x 11.1 mm, so it does not fit the 54 mm M5Stack shells. Instead of redesigning the whole robot, MosaicoChan keeps the proven Stack-chan v0 mechanics for the SCS0009 serial servo and replaces only the M5Stack with one new part, the **Mosaico dock**:
+
+- **Magnetic mount.** Two 4 x 4 x 10 mm magnets sit behind a 0.8 mm skin, in the same place the official ESP-Mosaico battery base uses. The Mosaico snaps on and comes off without tools.
+- **No visible cables.** An ear on the right side hides a 2x10 pin header. The Mosaico slides onto it, so 5 V, the servo bus and I2C all go through the right module slot (H1). The left slot (H2) stays free for the camera module.
+- **Same screws as Stack-chan.** The dock bolts onto the four M3 holes of the stock `shell_SCS0009`.
+
+![Exploded view](case/docs/assembly_exploded.png)
+
+## Printed parts
+
+| Part | Source | Notes |
+|---|---|---|
+| `mosaico_dock` | [`case/`](case/) in this repo | New. STEP, STL and CadQuery source |
+| `shell_SCS0009` | [stack-chan/case/case_SCS0009](https://github.com/stack-chan/stack-chan/tree/3834f06d8430e006380d530852ccc43b9c986671/case/case_SCS0009) | Used as is |
+| `feet_SCS0009` | same folder | Used as is |
+| `bracket_SCS0009_f`, `bracket_SCS0009_b` | same folder | Used as is |
+
+The Stack-chan parts are Apache-2.0 licensed and are linked, not copied.
+
+## Design decisions
+
+The short version. The reasoning is in [docs/design-decisions.md](docs/design-decisions.md).
+
+| Question | Decision |
+|---|---|
+| Servo bus | A dedicated UART on the right slot: TX on GPIO47, RX on GPIO46. UART0 stays free for logs |
+| Sensors | Inside the head, on the shared I2C bus of the right slot |
+| Battery | 18650, charger and switch in a base under the feet (planned for v0.2) |
+| Mosaico mount | Magnets plus slide-on header, no screws |
+
+## Hardware
+
+Full list with quantities in [docs/bom.md](docs/bom.md). Wiring in [docs/wiring.md](docs/wiring.md).
+
+- ESP-Mosaico core unit (V1.2)
+- 2 x Feetech SCS0009 serial bus servos (pan and tilt)
+- PN532 NFC module, APDS-9960 gesture sensor, MPR121 touch sensor, SD3078 RTC
+- 18650 cell with holder, USB-C charge and 5 V boost module, slide switch
+- 1000 uF capacitor and 1 kOhm resistor for the servo bus
+- For the dock: 2x10 right-angle pin header (2.54 mm), 2 magnets 4 x 4 x 10 mm, 4 M3 nuts, 4 M3 x 10 screws
+
+## Getting the printed parts
+
+**Print them yourself.** PLA or PETG, 0.2 mm layers. Print the dock with its back face on the bed and supports inside the ear.
+
+**Order them.** Any service that accepts STEP or STL works. Upload `case/mosaico_dock.step` plus the four Stack-chan files. For a robot that moves, prefer a tough material (MJF nylon or FDM PETG) over standard SLA resin, which is brittle around screws. The dock respects a 0.8 mm minimum wall.
+
+## What is verified and what is not
+
+Verified in CAD:
+- The dock is a valid solid and exports a watertight STL.
+- It does not intersect the Stack-chan `shell_SCS0009` STEP or a 44.9 x 44.9 x 11.1 mm block in the Mosaico position.
+- Header pin positions, magnet positions and the M3 pattern come from direct measurement of the official STL and STEP files.
+
+Not verified yet:
+- No part has been printed. Fit, magnet strength and header alignment are untested.
+- Which side is H1 (the dock assumes the viewer's right) and the pin 1 position. Check with a multimeter before applying power. The dock can be mirrored with one parameter.
+- Whether the 3.3 V pin can supply the PN532 while it transmits.
+- Free space inside the shell for all sensors with the SCS0009 bracket installed.
+
+## Roadmap
+
+- [ ] Print and test the dock, then tune clearances
+- [ ] Back cover that holds the PN532
+- [ ] Shell variant with a top window for the APDS-9960
+- [ ] Battery base under the feet for the 18650, charger and switch
+- [ ] Firmware: servo driver, avatar face, sensor drivers
+
+## Credits
+
+- [Stack-chan](https://github.com/stack-chan/stack-chan) by Shinya Ishikawa and contributors, for the robot and the case this project builds on.
+- [M5Stack StackChan](https://github.com/m5stack/StackChan), the product version that inspired this port.
+- [ESP-Mosaico](https://mosaico.ai) by Espressif.
+
+## License
+
+MIT for the files in this repository. See [LICENSE](LICENSE).
