@@ -29,7 +29,19 @@ The dock price is for v0.1. The v0.2 dock has almost the same volume (15.47 cm3 
 
 - Surface finish: dyed black for nylon, general sanding for resin.
 - Product description: "Plastic Enclosure" for the dock and shell, "Plastic Base" for the feet, "Plastic Bracket" for the brackets. The field is required and is used for the customs declaration.
-- The service warns when a wall is under 1.2 mm. None of the five parts triggers the warning.
+- At quote time the service flags walls it considers thin. The dock has no wall under 1.2 mm and is not flagged.
+- After the order is placed, the file review can raise a "< 0.8mm wall thickness detected" error and ask whether you accept the risk. It did for the Stack-chan shell. The thin spots are the 0.5 mm deep side engraving and a few small edge details that the stock Stack-chan shell already has; the walls themselves are 1.95 mm thick. Accepting it risks soft or partly filled lettering, not the structure. `case/shell_mosaicochan` differs from the stock shell only inside the engraving (checked with a boolean difference of the two STEP files).
+
+## Battery module parts are a separate order
+
+The ESP-Mosaico battery modules are not part of the robot. Two different designs exist, and their files must not be mixed:
+
+| Battery design | Files | Goes with |
+|---|---|---|
+| Community back battery ([mosaico.ai](https://mosaico.ai/en/hardware/A4C5Q2GQRuwQ)) | `shell`, `top_cover`, `slide_button` (STEP from the project zip) | The community PCB from oshwhub, a 902540 cell, 8 x 4 x 4 magnets, ST1.5 x 5 screws |
+| Official battery base ([MakerWorld 3716860](https://makerworld.com/en/models/3716860-esp-mosaico-battery-base-module)) | `esp-mosaico_battery_base.stl` (the service splits it into a base and a lid) | The official power-bank PCB, an 803232 cell, 4 x 4 x 10 magnets, M2 x 6 screws |
+
+The official base was designed for home FDM printing: a wall-thickness check of its STL finds about 834 mm² of walls between 0.45 and 0.8 mm, so a print service will flag it. The community top cover is a 1.1 mm plate and the slide button is under 1 cm³, so they are also likely to be flagged; their exact warnings were not recorded here.
 
 ## Cost notes
 
