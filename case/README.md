@@ -13,7 +13,7 @@ One new printed part, the **Mosaico dock**. The shell, feet and bracket come unc
 |---|---|
 | ![Dock front](docs/dock_front.png) | ![Dock back](docs/dock_back.png) |
 
-Size: 58.6 x 54 x 13.7 mm. Volume: 15.5 cm3.
+Size: 58.6 x 54 x 13.7 mm. Volume: 15.6 cm3. Thinnest wall: 1.2 mm.
 
 ## Features
 
@@ -52,7 +52,7 @@ Useful parameters:
 |---|---|---|
 | `SIDE` | `+1` | `-1` mirrors the dock, ear on the other side |
 | `FIT` | `0.2` | Clearance around the Mosaico |
-| `SKIN` | `0.8` | Plastic between magnet and Mosaico |
+| `SKIN` | `1.3` | Plastic between magnet and Mosaico. Thinner holds stronger but may be flagged as a thin wall |
 | `LIP_H` | `1.8` | Height of the guide lips. Keep it under 2.2 |
 | `POGO_WINDOW` | `False` | Opens a slot over the 7 rear pads of the Mosaico |
 

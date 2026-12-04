@@ -55,7 +55,7 @@ The base is planned for v0.2. It needs the real dimensions of the holder and the
 
 **Decision:** two magnets hold the Mosaico against the dock, and it slides sideways onto a fixed 2x10 pin header.
 
-- Magnet positions are copied from the official battery base: centred on the left and right edges, 18.92 mm from the centre, under a 0.8 mm skin.
+- Magnet positions are copied from the official battery base: centred on the left and right edges, 18.92 mm from the centre. The official base leaves about 0.85 mm of plastic over them; the dock uses 1.3 mm so that no wall is thinner than 1.2 mm, which print services ask for.
 - The side slots have 2 x 10 holes at 2.54 mm pitch, centred on the edge, 2.23 mm and 4.77 mm from the back face. The ear of the dock holds a right-angle header at that height.
 - Two lips 1.8 mm tall guide the slide. They are lower than the USB-C port (2.2 mm from the back) so the port and the buttons stay usable.
 - The left side is open. That is where the Mosaico slides in, and where the camera module plugs.

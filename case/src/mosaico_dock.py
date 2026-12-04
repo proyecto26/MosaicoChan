@@ -3,7 +3,7 @@
 A front plate that replaces the M5Stack core on a Stack-chan v0 shell
 (shell_SCS0009) and holds an ESP-Mosaico instead:
 
-  * 2 magnets (4 x 4 x 10 mm) behind a thin skin, at the same position the
+  * 2 magnets (4 x 4 x 10 mm) behind a 1.3 mm skin, at the same position the
     official ESP-Mosaico battery base uses.
   * An "ear" on the right side that hides a 2x10 right-angle pin header.
     The Mosaico slides onto it from the left, so power, servo UART and I2C
@@ -26,8 +26,8 @@ import cadquery as cq
 SHELL_W = 54.0            # shell outer width and height
 SHELL_R = 5.0             # shell outer corner radius
 M3_PITCH = 21.86          # M3 hole offset from centre (both axes)
-TAB_X = (15.6, 26.2)      # 1 mm alignment tabs on the shell front corners
-TAB_Z = (19.2, 26.2)
+TAB_X = (15.6, 27.5)      # 1 mm alignment tabs on the shell front corners.
+TAB_Z = (19.2, 27.5)      # The relief runs out to the plate edge, no thin rim
 TAB_DEPTH = 1.2
 
 # ESP-Mosaico (measured on the official enclosure STL)
@@ -38,7 +38,7 @@ PIN_SPAN = 25.4           # 10 pins at 2.54 mm
 
 # Dock plate
 T = 5.5                   # plate thickness
-SKIN = 0.8                # plastic left between magnet and Mosaico
+SKIN = 1.3                # plastic left between magnet and Mosaico
 FIT = 0.2                 # clearance around the Mosaico
 
 # Magnets (same place as the official battery base: mid left / mid right)
@@ -64,7 +64,7 @@ EAR_CAV_X_OUT = 30.2
 EAR_WALL = 1.4
 EAR_TOP = 8.2             # ear height above the plate front face
 EAR_ROOF = 1.4
-SLOT_X_IN = 21.8          # wire slot starts just under the Mosaico edge
+SLOT_X_IN = 22.2          # wire slot starts just under the Mosaico edge
 SLOT_X_THROUGH = 24.8     # through part ends before the shell side wall
 POCKET_DEPTH = 4.0        # blind part of the slot, for the header tails
 
@@ -139,13 +139,11 @@ def build():
             dock = dock.cut(hole).cut(nut)
 
     # --- reliefs for the 1 mm alignment tabs of the shell (back face)
-    inset = rounded_plate(half - 0.8, SHELL_R - 0.8, -TAB_DEPTH, 0)
     for sx in (+1, -1):
         for sz in (+1, -1):
             x0, x1 = sorted((sx * TAB_X[0], sx * TAB_X[1]))
             z0, z1 = sorted((sz * TAB_Z[0], sz * TAB_Z[1]))
-            relief = box(x0, x1, -TAB_DEPTH, 0, z0, z1).intersect(inset)
-            dock = dock.cut(relief)
+            dock = dock.cut(box(x0, x1, -TAB_DEPTH, 0, z0, z1))
 
     # --- optional window over the rear pogo pads
     if POGO_WINDOW:

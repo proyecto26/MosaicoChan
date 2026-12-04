@@ -10,7 +10,7 @@ A [Stack-chan](https://github.com/stack-chan/stack-chan) style desktop robot bui
 
 The ESP-Mosaico is 44.9 x 44.9 x 11.1 mm, so it does not fit the 54 mm M5Stack shells. Instead of redesigning the whole robot, MosaicoChan keeps the proven Stack-chan v0 mechanics for the SCS0009 serial servo and replaces only the M5Stack with one new part, the **Mosaico dock**:
 
-- **Magnetic mount.** Two 4 x 4 x 10 mm magnets sit behind a 0.8 mm skin, in the same place the official ESP-Mosaico battery base uses. The Mosaico snaps on and comes off without tools.
+- **Magnetic mount.** Two 4 x 4 x 10 mm magnets sit behind a 1.3 mm skin, in the same place the official ESP-Mosaico battery base uses. The Mosaico snaps on and comes off without tools.
 - **No visible cables.** An ear on the right side hides a 2x10 pin header. The Mosaico slides onto it, so 5 V, the servo bus and I2C all go through the right module slot (H1). The left slot (H2) stays free for the camera module.
 - **Same screws as Stack-chan.** The dock bolts onto the four M3 holes of the stock `shell_SCS0009`.
 
@@ -55,7 +55,7 @@ Full list with quantities in [docs/bom.md](docs/bom.md). Wiring in [docs/wiring.
 
 **Print them yourself.** PLA or PETG, 0.2 mm layers. Print the dock with its back face on the bed and supports inside the ear.
 
-**Order them.** Any service that accepts STEP or STL works. Upload `case/mosaico_dock.step` plus the shell, feet and two bracket files from `case/third_party/stack-chan`. For a robot that moves, prefer a tough material (MJF nylon or FDM PETG) over standard SLA resin, which is brittle around screws. The dock respects a 0.8 mm minimum wall.
+**Order them.** Any service that accepts STEP or STL works. Upload `case/mosaico_dock.step` plus the shell, feet and two bracket files from `case/third_party/stack-chan`. For a robot that moves, prefer a tough material (MJF nylon or FDM PETG) over standard SLA resin, which is brittle around screws. The dock has no wall thinner than 1.2 mm.
 
 ## What is verified and what is not
 
