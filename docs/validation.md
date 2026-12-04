@@ -93,7 +93,8 @@ The exported `mosaicochan_assembly.glb` was imported into Blender through its MC
 * Kept in all seven: the cube shell with the three round side holes and the square slot, the dock with the ear on the right of the module, the low two-pad base, and no invented neck or legs.
 * Tilt 30: the head is raised by about the same angle and the base stays flat.
 * Pan 40: the first attempt barely showed the turn, so it was generated again with a more explicit description of the pose. The image in the folder is the second one.
-* Back and 3/4 right: the details inside the open back and the small holes on the right side are only approximate.
+* 3/4 right: generated again after the shell label changed, and shows "mosaico-chan" engraved on the side as in the CAD.
+* Back: the details inside the open back are only approximate.
 
 ## Shell with the MosaicoChan label
 
