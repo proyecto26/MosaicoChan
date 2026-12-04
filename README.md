@@ -18,14 +18,16 @@ The ESP-Mosaico is 44.9 x 44.9 x 11.1 mm, so it does not fit the 54 mm M5Stack s
 
 ## Printed parts
 
-| Part | Source | Notes |
-|---|---|---|
-| `mosaico_dock` | [`case/`](case/) in this repo | New. STEP, STL and CadQuery source |
-| `shell_SCS0009` | [stack-chan/case/case_SCS0009](https://github.com/stack-chan/stack-chan/tree/3834f06d8430e006380d530852ccc43b9c986671/case/case_SCS0009) | Used as is |
-| `feet_SCS0009` | same folder | Used as is |
-| `bracket_SCS0009_f`, `bracket_SCS0009_b` | same folder | Used as is |
+Everything needed is in [`case/`](case/).
 
-The Stack-chan parts are Apache-2.0 licensed and are linked, not copied.
+| Part | File | Notes |
+|---|---|---|
+| Mosaico dock | [`case/mosaico_dock.step`](case/mosaico_dock.step), `.stl` | New. CadQuery source in `case/src` |
+| Shell | [`case/third_party/stack-chan/shell_SCS0009`](case/third_party/stack-chan/) | From Stack-chan, used as is |
+| Feet | `case/third_party/stack-chan/feet_SCS0009` | From Stack-chan, used as is |
+| Bracket | `case/third_party/stack-chan/bracket_SCS0009_f`, `_b` | From Stack-chan, used as is |
+
+Reference models of the ESP-Mosaico enclosure and its official battery base are in [`case/third_party/esp-mosaico`](case/third_party/esp-mosaico/). Third-party files keep their own licenses, see [`case/third_party/README.md`](case/third_party/README.md).
 
 ## Design decisions
 
@@ -53,7 +55,7 @@ Full list with quantities in [docs/bom.md](docs/bom.md). Wiring in [docs/wiring.
 
 **Print them yourself.** PLA or PETG, 0.2 mm layers. Print the dock with its back face on the bed and supports inside the ear.
 
-**Order them.** Any service that accepts STEP or STL works. Upload `case/mosaico_dock.step` plus the four Stack-chan files. For a robot that moves, prefer a tough material (MJF nylon or FDM PETG) over standard SLA resin, which is brittle around screws. The dock respects a 0.8 mm minimum wall.
+**Order them.** Any service that accepts STEP or STL works. Upload `case/mosaico_dock.step` plus the shell, feet and two bracket files from `case/third_party/stack-chan`. For a robot that moves, prefer a tough material (MJF nylon or FDM PETG) over standard SLA resin, which is brittle around screws. The dock respects a 0.8 mm minimum wall.
 
 ## What is verified and what is not
 
@@ -84,4 +86,4 @@ Not verified yet:
 
 ## License
 
-MIT for the files in this repository. See [LICENSE](LICENSE).
+MIT for the original files in this repository, see [LICENSE](LICENSE). The files under `case/third_party` are not MIT: they keep the licenses of their authors, listed in [`case/third_party/README.md`](case/third_party/README.md).

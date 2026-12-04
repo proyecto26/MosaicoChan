@@ -1,12 +1,13 @@
 # MosaicoChan case
 
-One new printed part, the **Mosaico dock**. The shell, feet and bracket come unchanged from [Stack-chan case v0 for SCS0009](https://github.com/stack-chan/stack-chan/tree/3834f06d8430e006380d530852ccc43b9c986671/case/case_SCS0009).
+One new printed part, the **Mosaico dock**. The shell, feet and bracket come unchanged from Stack-chan case v0 for SCS0009, and are copied in [`third_party/stack-chan`](third_party/stack-chan/).
 
 | File | What it is |
 |---|---|
 | `mosaico_dock.step` | Editable CAD, import in any CAD program |
 | `mosaico_dock.stl` | Ready to print |
 | `src/mosaico_dock.py` | Parametric source ([CadQuery](https://github.com/CadQuery/cadquery)) |
+| `third_party/` | Stack-chan parts and ESP-Mosaico reference models, each under its own license |
 
 | Front | Back |
 |---|---|
