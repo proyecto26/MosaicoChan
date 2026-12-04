@@ -46,10 +46,16 @@ Full list with quantities in [docs/bom.md](docs/bom.md). Wiring in [docs/wiring.
 
 - ESP-Mosaico core unit (V1.2)
 - 2 x Feetech SCS0009 serial bus servos (pan and tilt)
-- PN532 NFC module, APDS-9960 gesture sensor, MPR121 touch sensor, SD3078 RTC
-- 18650 cell with holder, USB-C charge and 5 V boost module, slide switch
-- 1000 uF capacitor and 1 kOhm resistor for the servo bus
-- For the dock: 2x10 right-angle pin header (2.54 mm), 2 magnets 10 x 5 x 3 mm, 4 M3 nuts, 4 M3 x 10 screws
+- PN532 NFC module, APDS-9960 gesture sensor, MPR121 touch sensor
+- SD3078 RTC module with a CR1220 coin cell
+- 18650 cell with holder, USB-C charge and 5 V 2 A boost module, SS-12D00 slide switch
+- 1000 uF capacitor across the servo supply and 1 kOhm resistor for the servo bus
+- JST 2-pin connector pair with cable, and thin stranded wire (26 to 28 AWG)
+- For the dock: 2x10 right-angle pin header (2.54 mm), 2 magnets 10 x 5 x 3 mm, 4 M3 nuts, 4 M3 x 10 screws, glue
+- For the Stack-chan parts: 4 M2 x 4 screws and 2 M2 x 8 screws
+- Printed parts: dock, shell, feet and the two bracket halves
+
+The battery parts (cell, holder, charge module, switch) are for the base, which is not modelled yet. Until then the robot runs from the USB-C port of the Mosaico.
 
 ## Getting the printed parts
 

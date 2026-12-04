@@ -12,6 +12,7 @@ Quantities are for one robot.
 | 1 | APDS-9960 proximity, light and gesture sensor | |
 | 1 | MPR121 capacitive touch module | |
 | 1 | SD3078 RTC module | |
+| 1 | CR1220 coin cell | Backup for the RTC. Some modules ship without it |
 | 1 | EVE INR18650 cell, 3.6 V 2500 mAh | |
 | 1 | 18650 holder, panel-mount type | |
 | 1 | USB-C charge and 5 V 2 A boost module | |
@@ -20,6 +21,8 @@ Quantities are for one robot.
 | 1 | 1 kOhm resistor | Servo bus TX |
 | 1 | JST 2-pin connector pair with cable | Power from base to head |
 | | Thin stranded wire, 26 to 28 AWG | Header to sensors and servos |
+
+The two servos ship with the same bus ID. Give one of them a different ID before connecting both, with only that servo on the bus.
 
 ## For the dock
 
