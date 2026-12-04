@@ -74,3 +74,23 @@ modelled either.
 * `tilt30_side.png` (head up 30 degrees) and `pan40_34_front.png` (head turned 40 degrees)
 
 These are CAD renders on a white background, not photos.
+
+## Cross-check in Blender
+
+The exported `mosaicochan_assembly.glb` was imported into Blender through its MCP server and checked independently of SolidCraft:
+
+* Bounding boxes of all six parts match the SolidCraft numbers to 0.01 mm, so the export kept the assembly placement.
+* Mesh volumes match within 0.1 % (for example shell 15 103 vs 15 100 mm³, dock 15 465 vs 15 466 mm³).
+* Every part is watertight once the glTF seam vertices are merged (0 non-manifold edges).
+* Triangle collision tests (BVH overlap) give the same answers as SolidCraft. At tilt 0 the only contacts are the faces of the dock touching the shell and the Mosaico block, which are touching by design. Tilt is clear from -5 to +45 degrees and collides with the feet at -10. Pan is clear at every 30 degree step.
+
+## Realistic images (AI generated)
+
+`docs/images/ai-renders/` holds seven photo-style images of the same views. Each was made by Codex's image generation tool from one of the CAD renders above, used as the only reference. They are AI-generated illustrations, not photos of a printed robot. The screen face and the material finish are invented, and small details such as extra holes may differ from the model.
+
+`validation_sheet.jpg` shows each view in three columns: the SolidCraft render, a Blender render of the exported GLB, and the AI image. What the comparison shows:
+
+* Kept in all seven: the cube shell with the three round side holes and the square slot, the dock with the ear on the right of the module, the low two-pad base, and no invented neck or legs.
+* Tilt 30: the head is raised by about the same angle and the base stays flat.
+* Pan 40: the first attempt barely showed the turn, so it was generated again with a more explicit description of the pose. The image in the folder is the second one.
+* Back and 3/4 right: the details inside the open back and the small holes on the right side are only approximate.

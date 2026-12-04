@@ -6,6 +6,12 @@ A [Stack-chan](https://github.com/stack-chan/stack-chan) style desktop robot bui
 
 *Concept render, generated with AI from the CAD drawings. It is not a photo: nothing has been printed yet. The exact geometry is in the drawing below.*
 
+| | | |
+| --- | --- | --- |
+| ![3/4 front view](docs/images/ai-renders/34_front_left.jpg) | ![Head tilted up 30 degrees](docs/images/ai-renders/tilt30_side.jpg) | ![Head turned 40 degrees](docs/images/ai-renders/pan40_34_front.jpg) |
+
+*More AI-generated views, made from CAD renders of the full assembly and checked against them in Blender ([docs/validation.md](docs/validation.md)).*
+
 ![MosaicoChan head assembly, CAD drawing](case/docs/assembly.png)
 
 > **Status: v0.2, not printed or assembled yet.** The dock was modelled from measurements of the official ESP-Mosaico enclosure and the Stack-chan shell. Expect to adjust tolerances after the first print. See [what is verified](#what-is-verified-and-what-is-not).
