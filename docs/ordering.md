@@ -9,7 +9,7 @@ Upload the STL files one by one. Zip files and multi-body STEP assemblies are no
 | Part | File | Size (mm) |
 |---|---|---|
 | Mosaico dock | `case/mosaico_dock.stl` | 58.6 x 13.7 x 54 |
-| Shell | `case/third_party/stack-chan/shell_SCS0009.stl` | 54 x 42.5 x 54 |
+| Shell | `case/shell_mosaicochan.stl` | 54 x 42.5 x 54 |
 | Feet | `case/third_party/stack-chan/feet_SCS0009.stl` | 48 x 37 x 8.2 |
 | Bracket, front | `case/third_party/stack-chan/bracket_SCS0009_f.stl` | 41.2 x 19.6 x 39.8 |
 | Bracket, back | `case/third_party/stack-chan/bracket_SCS0009_b.stl` | 25.5 x 10.6 x 39.8 |
@@ -29,7 +29,9 @@ The dock price is for v0.1. The v0.2 dock has almost the same volume (15.47 cm3 
 
 - Surface finish: dyed black for nylon, general sanding for resin.
 - Product description: "Plastic Enclosure" for the dock and shell, "Plastic Base" for the feet, "Plastic Bracket" for the brackets. The field is required and is used for the customs declaration.
-- The service warns when a wall is under 1.2 mm. None of the five parts triggers the warning.
+- At quote time the service flags walls it considers thin. The dock has no wall under 1.2 mm and is not flagged.
+- After the order is placed, the file review can raise a "< 0.8mm wall thickness detected" error and ask whether you accept the risk. It did for the Stack-chan shell. The thin spots are the 0.5 mm deep side engraving and a few small edge details that the stock Stack-chan shell already has; the walls themselves are 1.95 mm thick. Accepting it risks soft or partly filled lettering, not the structure. `case/shell_mosaicochan` differs from the stock shell only inside the engraving (checked with a boolean difference of the two STEP files).
+- In the 2026-12-04 review, in MJF nylon, the shell was the only flagged part. The dock, feet and both brackets passed.
 
 ## Cost notes
 

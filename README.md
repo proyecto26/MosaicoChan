@@ -2,7 +2,16 @@
 
 A [Stack-chan](https://github.com/stack-chan/stack-chan) style desktop robot built around the [ESP-Mosaico](https://mosaico.ai) instead of an M5Stack.
 
-![MosaicoChan head assembly](case/docs/assembly.png)
+![MosaicoChan on a desk: a black cube head with the ESP-Mosaico on the front showing a smiling face, on a low two-pad base](docs/images/photos/hero.jpg)
+
+| | | |
+| --- | --- | --- |
+| ![3/4 front view from the left](docs/images/photos/front_left.jpg) | ![3/4 front view from the right, with the mosaico-chan engraving](docs/images/photos/front_right.jpg) | ![Side view](docs/images/photos/side.jpg) |
+| ![Back view, open shell with the servo bracket](docs/images/photos/back.jpg) | ![Head tilted up 30 degrees](docs/images/photos/tilt30.jpg) | ![Head turned 40 degrees](docs/images/photos/pan40.jpg) |
+
+*AI-generated photos, not real ones: nothing has been printed yet. Codex made each one from a CAD render of the full assembly, used for the geometry, product images of the ESP-Mosaico, used for the module in its black version, and an earlier concept photo, used only for the setting and light. The screen face and the desk are invented, and the pin labels on the module are not legible. The exact geometry is in the drawing below and in [docs/validation.md](docs/validation.md).*
+
+![MosaicoChan head assembly, CAD drawing](case/docs/assembly.png)
 
 > **Status: v0.2, not printed or assembled yet.** The dock was modelled from measurements of the official ESP-Mosaico enclosure and the Stack-chan shell. Expect to adjust tolerances after the first print. See [what is verified](#what-is-verified-and-what-is-not).
 
@@ -23,7 +32,7 @@ Everything needed is in [`case/`](case/).
 | Part | File | Notes |
 |---|---|---|
 | Mosaico dock | [`case/mosaico_dock.step`](case/mosaico_dock.step), `.stl` | New. CadQuery source in `case/src` |
-| Shell | [`case/third_party/stack-chan/shell_SCS0009`](case/third_party/stack-chan/) | From Stack-chan, used as is |
+| Shell | [`case/shell_mosaicochan`](case/) | Stack-chan `shell_SCS0009` with the side engraving changed from "stack-chan" to "mosaico-chan" |
 | Feet | `case/third_party/stack-chan/feet_SCS0009` | From Stack-chan, used as is |
 | Bracket | `case/third_party/stack-chan/bracket_SCS0009_f`, `_b` | From Stack-chan, used as is |
 
@@ -46,16 +55,22 @@ Full list with quantities in [docs/bom.md](docs/bom.md). Wiring in [docs/wiring.
 
 - ESP-Mosaico core unit (V1.2)
 - 2 x Feetech SCS0009 serial bus servos (pan and tilt)
-- PN532 NFC module, APDS-9960 gesture sensor, MPR121 touch sensor, SD3078 RTC
-- 18650 cell with holder, USB-C charge and 5 V boost module, slide switch
-- 1000 uF capacitor and 1 kOhm resistor for the servo bus
-- For the dock: 2x10 right-angle pin header (2.54 mm), 2 magnets 10 x 5 x 3 mm, 4 M3 nuts, 4 M3 x 10 screws
+- PN532 NFC module, APDS-9960 gesture sensor, MPR121 touch sensor
+- SD3078 RTC module with a CR1220 coin cell
+- 18650 cell with holder, USB-C charge and 5 V 2 A boost module, SS-12D00 slide switch
+- 1000 uF capacitor across the servo supply and 1 kOhm resistor for the servo bus
+- JST 2-pin connector pair with cable, and thin stranded wire (26 to 28 AWG)
+- For the dock: 2x10 right-angle pin header (2.54 mm), 2 magnets 10 x 5 x 3 mm, 4 M3 nuts, 4 M3 x 10 screws, glue
+- For the Stack-chan parts: 4 M2 x 4 screws and 2 M2 x 8 screws
+- Printed parts: dock, shell, feet and the two bracket halves
+
+The battery parts (cell, holder, charge module, switch) are for the base, which is not modelled yet. Until then the robot runs from the USB-C port of the Mosaico.
 
 ## Getting the printed parts
 
 **Print them yourself.** PLA or PETG, 0.2 mm layers. Print the dock with its back face on the bed and supports inside the ear.
 
-**Order them.** Any service that accepts STEP or STL works. Upload `case/mosaico_dock.step` plus the shell, feet and two bracket files from `case/third_party/stack-chan`. For a robot that moves, prefer a tough material (MJF nylon or FDM PETG) over standard SLA resin, which is brittle around screws. The dock has no wall thinner than 1.2 mm. [docs/ordering.md](docs/ordering.md) has the settings and reference prices of a real quote.
+**Order them.** Any service that accepts STEP or STL works. Upload `case/mosaico_dock.step` and `case/shell_mosaicochan.step`, plus the feet and two bracket files from `case/third_party/stack-chan`. For a robot that moves, prefer a tough material (MJF nylon or FDM PETG) over standard SLA resin, which is brittle around screws. The dock has no wall thinner than 1.2 mm. [docs/ordering.md](docs/ordering.md) has the settings and reference prices of a real quote.
 
 ## What is verified and what is not
 
@@ -63,6 +78,7 @@ Verified in CAD:
 - The dock is a valid solid and exports a watertight STL.
 - It does not intersect the Stack-chan `shell_SCS0009` STEP or a 44.9 x 44.9 x 11.1 mm block in the Mosaico position.
 - Header pin positions, magnet positions and the M3 pattern come from direct measurement of the official STL and STEP files.
+- The full robot (feet, bracket, shell, dock and a Mosaico block) has no interference at rest, pans freely and tilts from -5 to +45 degrees without collision; at -6 degrees the dock hits the feet. Details, masses and renders in [docs/validation.md](docs/validation.md).
 
 Not verified yet:
 - No part has been printed. Fit, magnet strength and header alignment are untested.

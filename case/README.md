@@ -1,6 +1,6 @@
 # MosaicoChan case
 
-One new printed part, the **Mosaico dock**. The shell, feet and bracket come unchanged from Stack-chan case v0 for SCS0009, and are copied in [`third_party/stack-chan`](third_party/stack-chan/).
+One new printed part, the **Mosaico dock**. The feet and bracket come unchanged from Stack-chan case v0 for SCS0009, and are copied in [`third_party/stack-chan`](third_party/stack-chan/). The shell is `shell_mosaicochan.step` / `.stl`: the Stack-chan `shell_SCS0009` with its side engraving changed from "stack-chan" to "mosaico-chan" (same place, 0.5 mm deep, Liberation Sans 4.8 mm). It is a modified Apache-2.0 file; see [`third_party/README.md`](third_party/README.md).
 
 | File | What it is |
 |---|---|

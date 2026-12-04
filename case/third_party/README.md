@@ -8,7 +8,7 @@ Case v0 for the SCS0009 serial servo, from [stack-chan/stack-chan](https://githu
 
 - Source: [`case/case_SCS0009`](https://github.com/stack-chan/stack-chan/tree/3834f06d8430e006380d530852ccc43b9c986671/case/case_SCS0009) at commit `3834f06`
 - License: Apache-2.0, see [`stack-chan/LICENSE`](stack-chan/LICENSE)
-- Changes: none
+- Changes: none to the files in this folder. `case/shell_mosaicochan.step` and `.stl` are a modified copy of `shell_SCS0009.step`: the engraved "stack-chan" on the right side was filled and "mosaico-chan" engraved in its place, 0.5 mm deep. Nothing else changed. That derived file stays under Apache-2.0 like its source.
 
 | File | Part |
 |---|---|
