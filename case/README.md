@@ -18,7 +18,7 @@ Size: 58.6 x 54 x 13.7 mm. Volume: 15.6 cm3. Thinnest wall: 1.2 mm.
 ## Features
 
 - **Front:** four hex pockets for M3 nuts, two guide lips, and the ear with the header cavity.
-- **Back:** two pockets for 4 x 4 x 10 mm magnets, the wire slot, and four reliefs for the alignment tabs of the shell.
+- **Back:** two pockets for 10 x 5 x 3 mm magnets (two stacked 10 x 5 x 2 or one 10 x 4 x 4 also fit), the wire slot, and four reliefs for the alignment tabs of the shell.
 
 ## Printing
 
@@ -52,6 +52,8 @@ Useful parameters:
 |---|---|---|
 | `SIDE` | `+1` | `-1` mirrors the dock, ear on the other side |
 | `FIT` | `0.2` | Clearance around the Mosaico |
+| `MAG_X` | `18.3` | Magnet pocket centre. The official base uses 18.92 |
+| `MAG_SIZE` | `(5.2, 10.4)` | Pocket for a 10 x 5 mm magnet. Use `(4.1, 10.4)` with `MAG_X = 18.92` for 4 x 4 x 10 |
 | `SKIN` | `1.3` | Plastic between magnet and Mosaico. Thinner holds stronger but may be flagged as a thin wall |
 | `LIP_H` | `1.8` | Height of the guide lips. Keep it under 2.2 |
 | `POGO_WINDOW` | `False` | Opens a slot over the 7 rear pads of the Mosaico |

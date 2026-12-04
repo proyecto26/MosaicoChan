@@ -1,4 +1,4 @@
-# Wiring (v0.1)
+# Wiring (v0.2)
 
 Everything connects through the right module slot (H1) of the ESP-Mosaico, using the 2x10 header hidden in the ear of the dock.
 
