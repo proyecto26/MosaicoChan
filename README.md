@@ -2,14 +2,16 @@
 
 A [Stack-chan](https://github.com/stack-chan/stack-chan) style desktop robot built around the [ESP-Mosaico](https://mosaico.ai) instead of an M5Stack.
 
-![MosaicoChan on a desk: a black cube head with the ESP-Mosaico on the front showing a smiling face, on a low two-pad base](docs/images/photos/hero.jpg)
+![MosaicoChan turning its head left and right and tilting it up and down: Blender render of the printed parts](docs/images/mosaicochan_pan_tilt.gif)
+
+*Blender render of the parts to print (dock, shell, feet and the two bracket halves) with the ESP-Mosaico enclosure, turning on the pan servo axis and tilting from -5 to +45 degrees, the range checked for collisions. The Blender file is [`case/docs/mosaicochan_assembly.blend`](case/docs/mosaicochan_assembly.blend). The ESP-Mosaico model is the official enclosure without its display, so the module looks open.*
 
 | | | |
 | --- | --- | --- |
 | ![3/4 front view from the left](docs/images/photos/front_left.jpg) | ![3/4 front view from the right, with the mosaico-chan engraving](docs/images/photos/front_right.jpg) | ![Side view](docs/images/photos/side.jpg) |
 | ![Back view, open shell with the servo bracket](docs/images/photos/back.jpg) | ![Head tilted up 30 degrees](docs/images/photos/tilt30.jpg) | ![Head turned 40 degrees](docs/images/photos/pan40.jpg) |
 
-*AI-generated photos, not real ones: nothing has been printed yet. Codex made each one from a CAD render of the full assembly, used for the geometry, product images of the ESP-Mosaico, used for the module in its black version, and an earlier concept photo, used only for the setting and light. The screen face and the desk are invented, and the pin labels on the module are not legible. The exact geometry is in the drawing below and in [docs/validation.md](docs/validation.md).*
+*Below: AI-generated photos, not real ones: nothing has been printed yet. Codex made each one from a CAD render of the full assembly, used for the geometry, product images of the ESP-Mosaico, used for the module in its black version, and an earlier concept photo, used only for the setting and light. The screen face and the desk are invented, and the pin labels on the module are not legible. The exact geometry is in the drawing below and in [docs/validation.md](docs/validation.md).*
 
 ![MosaicoChan head assembly, CAD drawing](case/docs/assembly.png)
 
