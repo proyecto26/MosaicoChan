@@ -661,17 +661,41 @@ private:
 
         mcp_server.AddTool(
             "self.robot.get_head_angles",
-            "Returns the current yaw and pitch of the head in degrees. Neutral is "
-            "{yaw: 0, pitch: 0}; negative yaw is the robot's left, positive pitch looks up.",
+            "Returns the head's yaw and pitch in degrees. Neutral is {yaw: 0, pitch: 0}; "
+            "negative yaw is the robot's left, positive pitch looks up. yaw and pitch are the "
+            "last angles the servos acknowledged; target_* is where the current move is going; "
+            "measured_* is what the servos report now, or null if one did not answer. "
+            "stalled means a move gave up because the servo stopped acknowledging. torque is "
+            "on, off or unknown per axis.",
             PropertyList(), [this](const PropertyList&) -> ToolResult {
                 if (neck_->servos_found() == 0) {
                     return std::unexpected("no head servo answered at boot; the head cannot move");
                 }
+                int measured_yaw = INT32_MIN;
+                int measured_pitch = INT32_MIN;
+                neck_->ReadMeasured(measured_yaw, measured_pitch);
                 cJSON* root = cJSON_CreateObject();
                 cJSON_AddNumberToObject(root, "yaw", neck_->yaw_deg());
                 cJSON_AddNumberToObject(root, "pitch", neck_->pitch_deg());
+                cJSON_AddNumberToObject(root, "target_yaw", neck_->yaw_target_deg());
+                cJSON_AddNumberToObject(root, "target_pitch", neck_->pitch_target_deg());
+                if (measured_yaw != INT32_MIN) {
+                    cJSON_AddNumberToObject(root, "measured_yaw", measured_yaw);
+                } else {
+                    cJSON_AddNullToObject(root, "measured_yaw");
+                }
+                if (measured_pitch != INT32_MIN) {
+                    cJSON_AddNumberToObject(root, "measured_pitch", measured_pitch);
+                } else {
+                    cJSON_AddNullToObject(root, "measured_pitch");
+                }
                 cJSON_AddBoolToObject(root, "moving", neck_->moving());
-                cJSON_AddBoolToObject(root, "torque", neck_->torque_on());
+                cJSON_AddBoolToObject(root, "stalled",
+                                      neck_->yaw_stalled() || neck_->pitch_stalled());
+                cJSON* torque = cJSON_AddObjectToObject(root, "torque");
+                cJSON_AddStringToObject(torque, "yaw", ServoNeck::TorqueName(neck_->yaw_torque()));
+                cJSON_AddStringToObject(torque, "pitch",
+                                        ServoNeck::TorqueName(neck_->pitch_torque()));
                 return root;
             });
 
@@ -693,7 +717,8 @@ private:
                 }
                 if (!neck_->torque_on()) {
                     return std::unexpected(
-                        "torque is off; turn it on with self.robot.set_head_torque first");
+                        "torque is not on for both servos; turn it on with "
+                        "self.robot.set_head_torque first");
                 }
                 int yaw = properties["yaw"].value<int>();
                 int pitch = properties["pitch"].value<int>();
@@ -716,12 +741,20 @@ private:
         mcp_server.AddTool(
             "self.robot.set_head_torque",
             "Hold the head in place, or let go of it so it can be posed by hand. Turning it "
-            "back on holds wherever the head is.",
+            "back on holds wherever the head is. Both servos are always tried; if one does not "
+            "answer, the error says which, and the head stays still until a later call "
+            "succeeds on both.",
             PropertyList({Property("on", kPropertyTypeBoolean)}),
             [this](const PropertyList& properties) -> ToolResult {
                 const bool on = properties["on"].value<bool>();
-                if (!neck_->SetTorque(on)) {
-                    return std::unexpected("the servos did not acknowledge the torque change");
+                const auto result = neck_->SetTorque(on);
+                if (!result.ok()) {
+                    std::string failed = !result.yaw_ok && !result.pitch_ok ? "yaw and pitch"
+                                         : !result.yaw_ok                  ? "yaw"
+                                                                           : "pitch";
+                    return std::unexpected(
+                        "the " + failed + " servo did not acknowledge torque " +
+                        (on ? "on" : "off") + "; its torque state is unknown");
                 }
                 return on;
             });
