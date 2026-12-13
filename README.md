@@ -97,6 +97,16 @@ Not verified yet:
 - [ ] Battery base under the feet for the 18650, charger and switch
 - [ ] Firmware: servo driver, avatar face, sensor drivers
 
+The software for v1, a content robot that helps small sellers film, remake and publish videos, is specified in [docs/prd.md](docs/prd.md) and tracked in #21.
+
+| Folder | Holds |
+|---|---|
+| [`firmware/`](firmware/) | ESP-IDF firmware for the ESP-Mosaico |
+| [`server/`](server/) | Live voice server on the PC |
+| [`web/`](web/) | QR upload page |
+| [`workflows/`](workflows/) | Produce, remake, approval and publish workflows |
+| [`evals/`](evals/) | Evals for the PRD's targets |
+
 ## Credits
 
 - [Stack-chan](https://github.com/stack-chan/stack-chan) by Shinya Ishikawa and contributors, for the robot and the case this project builds on.
