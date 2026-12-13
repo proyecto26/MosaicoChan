@@ -85,7 +85,7 @@ jobs:
           . "$IDF_PATH/export.sh"
           idf.py --version
           cd firmware/xiaozhi
-          python3 scripts/build.py proyecto26/mosaicochan
+          python3 scripts/build.py proyecto26/mosaicochan --name mosaicochan
 
       - name: Check free space in the app partition
         # Warns below 10% free; fails only if the image does not fit.
@@ -110,3 +110,11 @@ jobs:
             firmware/xiaozhi/build/flasher_args.json
           retention-days: 7
           if-no-files-found: error
+
+      # After the artifact, because it rebuilds in the same folder. It only
+      # checks that the USB console variant still compiles.
+      - name: Build the USB console debug variant
+        run: |
+          . "$IDF_PATH/export.sh" > /dev/null
+          cd firmware/xiaozhi
+          python3 scripts/build.py proyecto26/mosaicochan --name mosaicochan-usbdebug
