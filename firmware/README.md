@@ -59,6 +59,20 @@ Device tools, with M5Stack StackChan's names so prompts carry over:
 
 Reflexes run on the device and need no network: small glances when idle, a slow breath, facing the person while listening, and nods while speaking. A tool call takes the head over for 5 seconds.
 
+## Head sensors (#8)
+
+The MPR121 touch pads, the APDS-9960 (proximity only) and the PN532 share the right slot's I2C pins, SDA GPIO0 and SCL GPIO1, at 400 kHz. On a v1.1 or v1.2 board that is the bus the camera code already opens as `I2C_NUM_1`. On v1.0 it is the mainboard bus: the touch screen holds 0x5A there, so the MPR121 has to be strapped to 0x5B, and the PN532's clock stretching can slow the touch screen and the codec. Use a v1.2 board for the demo.
+
+| Event | When | Face |
+| --- | --- | --- |
+| `pat` | A touch on the head pads shorter than 1.5 s. Pats less than 0.5 s apart become one event with a `count`. | Happy, and a small nod |
+| `wave` | A hand passes over the proximity sensor in 40 ms to 1 s. A hand or product held there longer is ignored. | Surprised |
+| `nfc_tap` | A tag reaches the reader. The same tag again within 2 s is ignored. The event carries the tag `uid`. | Thinking |
+
+The face reacts on the sensor task as soon as the touch ends or the tag is read. Each event gets a sequence number and a timestamp in milliseconds since boot, and goes two ways: pushed to the PC as an MCP notification (`notifications/robot/event`) when the link is up, and kept in a queue of the 32 most recent events that the PC reads with `self.robot.get_events` and `after_seq`. That queue is what carries events across a disconnect.
+
+Thresholds and timings are in `boards/mosaicochan/config.h` (`HEAD_*`). The proximity levels need tuning on the bench with the printed head.
+
 ## Spike checklist (#6)
 
 What a bench run on the Mosaico has to show before the servo and sensor layers build on it:

@@ -14,6 +14,7 @@
 #include "esp_lcd_co5300.h"
 #include "esp_lcd_touch_cst9220.h"
 #include "esp_video.h"
+#include "head_sensors.h"
 #include "i2c_bus.h"
 #include "led/gpio_led.h"
 #include "lvgl_theme.h"
@@ -210,6 +211,8 @@ private:
     ServoNeck* neck_ = nullptr;
     NeckReflexes* reflexes_ = nullptr;
     TaskHandle_t neck_task_ = nullptr;
+    HeadSensors head_sensors_;
+    bool head_sensors_ready_ = false;
 
     bool IsV1_0() const { return variant_ == BoardVariant::kV1_0; }
 
@@ -738,6 +741,107 @@ private:
             });
     }
 
+    // ---------------------------------------------------------------- MosaicoChan head sensors
+
+    void InitializeHeadSensors() {
+        // The sensors sit on GPIO0/GPIO1. On v1.1/v1.2 that is the bus the camera
+        // code opened as I2C_NUM_1; on v1.0 it is the mainboard bus, where the
+        // touch screen already holds 0x5A.
+        i2c_master_bus_handle_t bus = IsV1_0() ? i2c_bus_ : camera_i2c_bus_;
+        head_sensors_ready_ = head_sensors_.Begin(
+            bus, !IsV1_0(),
+            [this](const std::string& type) { ReactToHead(type); },
+            [](const HeadEvent& event) {
+                // Push the event to the PC as an MCP notification. If the link is
+                // down it is dropped here, and the PC reads it later from
+                // self.robot.get_events.
+                Application::GetInstance().SendMcpMessage(EventNotification(event));
+            });
+        if (!head_sensors_ready_) {
+            ESP_LOGE(TAG, "no head sensor answered on GPIO0/GPIO1");
+            Application::GetInstance().Schedule([this]() {
+                if (display_ != nullptr) {
+                    display_->ShowNotification("Head sensors not found", 10000);
+                }
+            });
+        } else if (!head_sensors_.has_touch() || !head_sensors_.has_proximity() ||
+                   !head_sensors_.has_nfc()) {
+            const std::string summary = head_sensors_.Summary();
+            ESP_LOGW(TAG, "some head sensors are missing: %s", summary.c_str());
+        }
+        InitializeHeadTools();
+    }
+
+    // The face answers at once; the head nods to a pat, as StackChan's HeadPetModifier does.
+    void ReactToHead(const std::string& type) {
+        if (display_ != nullptr) {
+            if (type == "pat") {
+                display_->SetEmotion("happy");
+            } else if (type == "wave") {
+                display_->SetEmotion("surprised");
+            } else if (type == "nfc_tap") {
+                display_->SetEmotion("thinking");
+            }
+        }
+        if (type == "pat" && neck_ != nullptr && neck_->torque_on() && reflexes_ != nullptr &&
+            reflexes_->enabled()) {
+            const int yaw = neck_->yaw_deg();
+            const int pitch = std::max(SAFE_PITCH_MIN, neck_->pitch_deg() - 6);
+            neck_->StartMove(yaw, pitch, 150);
+            // The breath brings the head back up from here.
+            reflexes_->NoteCommandedMove(yaw, neck_->pitch_deg());
+        }
+    }
+
+    static cJSON* EventToJson(const HeadEvent& event) {
+        cJSON* item = cJSON_CreateObject();
+        cJSON_AddNumberToObject(item, "seq", event.seq);
+        cJSON_AddStringToObject(item, "type", event.type.c_str());
+        cJSON_AddNumberToObject(item, "t_ms", static_cast<double>(event.t_ms));
+        if (event.type == "pat") {
+            cJSON_AddNumberToObject(item, "count", event.count);
+        }
+        if (!event.uid.empty()) {
+            cJSON_AddStringToObject(item, "uid", event.uid.c_str());
+        }
+        return item;
+    }
+
+    static std::string EventNotification(const HeadEvent& event) {
+        cJSON* root = cJSON_CreateObject();
+        cJSON_AddStringToObject(root, "jsonrpc", "2.0");
+        cJSON_AddStringToObject(root, "method", "notifications/robot/event");
+        cJSON_AddItemToObject(root, "params", EventToJson(event));
+        char* text = cJSON_PrintUnformatted(root);
+        std::string payload = text != nullptr ? text : "";
+        cJSON_free(text);
+        cJSON_Delete(root);
+        return payload;
+    }
+
+    void InitializeHeadTools() {
+        McpServer::GetInstance().AddTool(
+            "self.robot.get_events",
+            "Head events since a sequence number, oldest first: pat (with count, when pats "
+            "come within half a second), wave, and nfc_tap (with the tag uid). Each has a "
+            "seq and t_ms, milliseconds since the robot booted. Pass the last seq you saw; "
+            "the robot keeps the 32 most recent events.",
+            PropertyList({Property("after_seq", kPropertyTypeInteger, 0, 0, 2147483647)}),
+            [this](const PropertyList& properties) -> ToolResult {
+                if (!head_sensors_ready_) {
+                    return std::unexpected("no head sensor answered at boot");
+                }
+                const auto after = static_cast<uint32_t>(properties["after_seq"].value<int>());
+                cJSON* root = cJSON_CreateObject();
+                cJSON* list = cJSON_AddArrayToObject(root, "events");
+                for (const auto& event : head_sensors_.EventsAfter(after)) {
+                    cJSON_AddItemToArray(list, EventToJson(event));
+                }
+                cJSON_AddStringToObject(root, "sensors", head_sensors_.Summary().c_str());
+                return root;
+            });
+    }
+
 public:
     MosaicoChanBoard() : ai_button_(AI_BUTTON_GPIO) {
         InitializePower();
@@ -749,6 +853,7 @@ public:
         InitializeCamera();
         InitializeTools();
         InitializeServoNeck();
+        InitializeHeadSensors();
     }
 
     AudioCodec* GetAudioCodec() override {
