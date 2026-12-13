@@ -32,10 +32,24 @@ git submodule update --init --recursive
 cd /path/to/MosaicoChan
 firmware/scripts/fetch_xiaozhi.sh
 cd firmware/xiaozhi
-python3 scripts/build.py proyecto26/mosaicochan
+python3 scripts/build.py proyecto26/mosaicochan --name mosaicochan
 ```
 
 The firmware image ends up in `firmware/xiaozhi/build/`. Flash it with `idf.py -p <port> flash monitor` from the same folder.
+
+### Logs
+
+The `mosaicochan` build sends its console to UART0 and turns USB Serial/JTAG off, because camera D2 is GPIO33, which USB Serial/JTAG also uses. After a reset the USB console does not come back. Read the logs with a USB to UART adapter on UART0, or build the debug variant:
+
+```bash
+python3 scripts/build.py proyecto26/mosaicochan --name mosaicochan-usbdebug
+```
+
+It keeps the console on USB Serial/JTAG and leaves the camera off; everything else, the head sensors included, is the same. Use it on the bench only, not for the demo.
+
+### Server
+
+The board does not set `CONFIG_OTA_URL`, so a build checks for updates and its voice server at xiaozhi's public default. Nothing in this repo points at a developer's own PC. To use your own server, open the setup portal the robot shows on first boot (the Wi-Fi setup network) and enter its address in the custom OTA URL field. It is saved on the robot (NVS) and used from the first connection. For a local build, a `CONFIG_OTA_URL` line in an `sdkconfig` you do not commit works too.
 
 After editing anything in `boards/mosaicochan/`, run `firmware/scripts/add_board.py firmware/xiaozhi` (or the fetch script again) before rebuilding.
 
