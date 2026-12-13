@@ -38,6 +38,8 @@ The firmware image ends up in `firmware/xiaozhi/build/`. Flash it with `idf.py -
 
 After editing anything in `boards/mosaicochan/`, run `firmware/scripts/add_board.py firmware/xiaozhi` (or the fetch script again) before rebuilding.
 
+CI runs this same build on every pull request that touches `firmware/` (`.github/workflows/firmware.yml`) and keeps the image as a workflow artifact for 7 days, so a bench flash can use the exact image CI built. The CI image is not signed and is not a release.
+
 ## Spike checklist (#6)
 
 What a bench run on the Mosaico has to show before the servo and sensor layers build on it:
