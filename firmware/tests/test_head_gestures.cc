@@ -13,8 +13,8 @@ TEST(resting_hand_is_not_a_pat) {
     PatDetector pats(HEAD_PAT_MAX_MS, HEAD_PAT_MERGE_MS);
     pats.Feed(0, true);
     CHECK(!pats.Feed(HEAD_PAT_MAX_MS + 100, false));
-    int64_t t = 0;
-    CHECK_EQ(pats.TakeReady(10000, t), 0);
+    int64_t t = 0, started = 0;
+    CHECK_EQ(pats.TakeReady(10000, t, started), 0);
 }
 
 TEST(double_pat_within_500_ms_is_one_event) {
@@ -23,17 +23,25 @@ TEST(double_pat_within_500_ms_is_one_event) {
     pats.Feed(100, false);
     pats.Feed(300, true);
     pats.Feed(400, false);
-    int64_t t = 0;
-    CHECK_EQ(pats.TakeReady(800, t), 0);  // still inside the merge window
-    CHECK_EQ(pats.TakeReady(1000, t), 2);
+    int64_t t = 0, started = 0;
+    CHECK_EQ(pats.TakeReady(800, t, started), 0);  // still inside the merge window
+    CHECK_EQ(pats.TakeReady(1000, t, started), 2);
     CHECK_EQ(t, 400);
-    CHECK_EQ(pats.TakeReady(2000, t), 0);
+    CHECK_EQ(started, 0);  // the first touch of the first pat
+    CHECK_EQ(pats.TakeReady(2000, t, started), 0);
 }
 
 TEST(wave_inside_the_window) {
     WaveDetector waves(HEAD_WAVE_ON, HEAD_WAVE_OFF, HEAD_WAVE_MIN_MS, HEAD_WAVE_MAX_MS);
     CHECK(!waves.Feed(0, HEAD_WAVE_ON));
     CHECK(waves.Feed(200, HEAD_WAVE_OFF));
+}
+
+TEST(a_wave_starts_when_the_hand_arrives) {
+    WaveDetector waves(HEAD_WAVE_ON, HEAD_WAVE_OFF, HEAD_WAVE_MIN_MS, HEAD_WAVE_MAX_MS);
+    waves.Feed(500, HEAD_WAVE_ON);
+    CHECK(waves.Feed(700, HEAD_WAVE_OFF));
+    CHECK_EQ(waves.started_ms(), 500);
 }
 
 TEST(product_held_in_front_is_not_a_wave) {

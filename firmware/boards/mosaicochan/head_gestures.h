@@ -19,6 +19,9 @@ public:
         if (touching && !touching_) {
             start_ms_ = now;
         } else if (!touching && touching_ && now - start_ms_ <= max_ms_) {
+            if (pending_ == 0) {
+                first_start_ms_ = start_ms_;
+            }
             ++pending_;
             last_ms_ = now;
             pat = true;
@@ -28,14 +31,16 @@ public:
     }
 
     // Once no pat has followed for merge_ms, the merged event is ready:
-    // returns the count (and sets t_ms to the last pat), or 0.
-    int TakeReady(int64_t now, int64_t& t_ms) {
+    // returns the count, sets t_ms to the last release and started_ms to the
+    // first touch of the first pat, or returns 0.
+    int TakeReady(int64_t now, int64_t& t_ms, int64_t& started_ms) {
         if (pending_ == 0 || touching_ || now - last_ms_ <= merge_ms_) {
             return 0;
         }
         const int count = pending_;
         pending_ = 0;
         t_ms = last_ms_;
+        started_ms = first_start_ms_;
         return count;
     }
 
@@ -45,6 +50,7 @@ private:
     bool touching_ = false;
     int64_t start_ms_ = 0;
     int pending_ = 0;
+    int64_t first_start_ms_ = 0;
     int64_t last_ms_ = 0;
 };
 
@@ -55,6 +61,9 @@ class WaveDetector {
 public:
     WaveDetector(int on_level, int off_level, int64_t min_ms, int64_t max_ms)
         : on_(on_level), off_(off_level), min_ms_(min_ms), max_ms_(max_ms) {}
+
+    // When the last wave began (the hand arriving).
+    int64_t started_ms() const { return start_ms_; }
 
     // One proximity reading. Returns true when a wave just ended.
     bool Feed(int64_t now, int proximity) {

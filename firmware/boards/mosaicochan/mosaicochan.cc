@@ -796,7 +796,7 @@ private:
         // touch screen already holds 0x5A.
         i2c_master_bus_handle_t bus = IsV1_0() ? i2c_bus_ : camera_i2c_bus_;
         head_sensors_ready_ = head_sensors_.Begin(
-            bus, !IsV1_0(),
+            bus, !IsV1_0(), !IsV1_0() || HEAD_NFC_ON_V1_0,
             [this](const std::string& type) { ReactToHead(type); },
             [this](const HeadEvent& event) {
                 // Push the event to the PC as an MCP notification. If the link is
@@ -813,7 +813,7 @@ private:
                 }
             });
         } else if (!head_sensors_.has_touch() || !head_sensors_.has_proximity() ||
-                   !head_sensors_.has_nfc()) {
+                   (head_sensors_.nfc_enabled() && !head_sensors_.has_nfc())) {
             const std::string summary = head_sensors_.Summary();
             ESP_LOGW(TAG, "some head sensors are missing: %s", summary.c_str());
         }
@@ -848,6 +848,7 @@ private:
         cJSON_AddNumberToObject(item, "seq", event.seq);
         cJSON_AddStringToObject(item, "type", event.type.c_str());
         cJSON_AddNumberToObject(item, "t_ms", static_cast<double>(event.t_ms));
+        cJSON_AddNumberToObject(item, "started_ms", static_cast<double>(event.started_ms));
         if (event.type == "pat") {
             cJSON_AddNumberToObject(item, "count", event.count);
         }
@@ -857,8 +858,9 @@ private:
         return item;
     }
 
-    // A live event, sent the moment it happens. Only these may answer an
-    // approval gate (#15); see firmware/README.md, "Head sensors".
+    // A live event, sent the moment it happens. Only a live event whose
+    // started_ms is after the prompt can answer an approval gate (#15); see
+    // AnswersGate in head_events.h and firmware/README.md, "Head sensors".
     static std::string EventNotification(const HeadEvent& event, uint32_t boot_id) {
         cJSON* root = cJSON_CreateObject();
         cJSON_AddStringToObject(root, "jsonrpc", "2.0");

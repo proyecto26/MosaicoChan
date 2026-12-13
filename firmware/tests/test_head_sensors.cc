@@ -108,4 +108,29 @@ TEST(no_tag_queues_nothing) {
     CHECK(sensors.EventsAfter(0, 0).events.empty());
 }
 
+// Review on PR #25: on board v1.0 NFC stays off until it is measured beside
+// touch and audio. With allow_nfc false the PN532 is never addressed.
+TEST(nfc_off_never_touches_the_pn532) {
+    fake_now_us() = 0;
+    std::vector<uint16_t> probed;
+    fake_i2c().probe = [&probed](uint16_t addr) {
+        probed.push_back(addr);
+        return addr == HEAD_PN532_ADDR ? ESP_OK : ESP_FAIL;
+    };
+    fake_i2c().transmit = [](uint16_t addr, const uint8_t*, size_t) {
+        CHECK(addr != HEAD_PN532_ADDR);
+        return ESP_OK;
+    };
+    HeadSensors sensors;
+    int dummy = 0;
+    auto* bus = reinterpret_cast<i2c_master_bus_handle_t>(&dummy);
+    CHECK(!sensors.Begin(bus, false, false, nullptr, nullptr));  // nothing else answered
+    CHECK(!sensors.has_nfc());
+    CHECK(!sensors.nfc_enabled());
+    for (uint16_t addr : probed) {
+        CHECK(addr != HEAD_PN532_ADDR);
+    }
+    CHECK(sensors.Summary().find("off on this board") != std::string::npos);
+}
+
 int main() { return RunAllTests(); }

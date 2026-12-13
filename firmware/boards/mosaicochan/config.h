@@ -163,5 +163,11 @@
 #define HEAD_NFC_POLL_MS 50
 #define HEAD_NFC_READ_TIMEOUT_MS 40
 #define HEAD_NFC_REPEAT_MS 2000  // the same tag again within this is ignored
+// On board v1.0 the sensors share the mainboard I2C bus with the touch screen
+// and codec, and NFC polling there is not yet measured alongside touch and
+// audio (#8). Keep NFC off on v1.0 until it is; set 1 to try it on the bench.
+#ifndef HEAD_NFC_ON_V1_0
+#define HEAD_NFC_ON_V1_0 0
+#endif
 
 #endif  // MOSAICOCHAN_CONFIG_H

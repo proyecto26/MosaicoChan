@@ -76,7 +76,7 @@ Reflexes run on the device and need no network: small glances when idle, a slow 
 
 ## Head sensors (#8)
 
-The MPR121 touch pads, the APDS-9960 (proximity only) and the PN532 share the right slot's I2C pins, SDA GPIO0 and SCL GPIO1, at 400 kHz. On a v1.1 or v1.2 board that is the bus the camera code already opens as `I2C_NUM_1`. On v1.0 it is the mainboard bus: the touch screen holds 0x5A there, so the MPR121 has to be strapped to 0x5B, and the PN532's clock stretching can slow the touch screen and the codec. Use a v1.2 board for the demo.
+The MPR121 touch pads, the APDS-9960 (proximity only) and the PN532 share the right slot's I2C pins, SDA GPIO0 and SCL GPIO1, at 400 kHz. On a v1.1 or v1.2 board that is the bus the camera code already opens as `I2C_NUM_1`. On v1.0 it is the mainboard bus: the touch screen holds 0x5A there, so the MPR121 has to be strapped to 0x5B, and the PN532's clock stretching can slow the touch screen and the codec. So on v1.0 NFC is off by default: the PN532 is never addressed, and the boot log says "NFC PN532 off on this board". Build with `HEAD_NFC_ON_V1_0=1` to try it on the bench once it has been measured alongside touch and audio (#8). Use a v1.2 board for the demo.
 
 | Event | When | Face |
 | --- | --- | --- |
@@ -88,7 +88,7 @@ Two tasks share the bus. The gesture task reads touch and proximity every 20 ms;
 
 Each event goes two ways:
 
-- **Live:** pushed the moment it happens as an MCP notification, `notifications/robot/event`, with `boot_id`, `seq`, `t_ms` and `live: true`. Dropped if the link is down.
+- **Live:** pushed the moment it happens as an MCP notification, `notifications/robot/event`, with `boot_id`, `seq`, `type`, `t_ms` (when it was recognised), `started_ms` (when the person began it: the first touch of the first merged pat, the hand arriving, the tag read) and `live: true`. Both times are milliseconds on the robot's clock since boot. Dropped if the link is down.
 - **History:** kept in a log of the 32 most recent events that the PC reads with `self.robot.get_events`.
 
 Reconnecting and de-duplicating (#9, #10):
@@ -99,7 +99,15 @@ Reconnecting and de-duplicating (#9, #10):
 4. `missed` counts events dropped from the log before the PC asked, for example after more than 32 events offline. The session log records the gap instead of hiding it.
 5. The PC de-duplicates on `(boot_id, seq)`, since an event can arrive both live and from history.
 
-Only a live event that arrives while an approval gate is open answers it (#15). Events recovered from history, after a reset or a gap, go into the session log and never approve or decline anything.
+Approval gates (#15). A live flag and an arrival time are not enough: a pat released before the prompt can still be merged and sent after it. An event answers a gate only when all of these hold:
+
+1. When the PC presents the exact prompt, it opens a gate for one action: its own `gate_id`, the action it asks about, the robot's `boot_id`, and `prompt_ms`, the robot's `now_ms` read once the prompt is on screen (for example from a `get_events` call made right after the tool that shows it returns).
+2. The event arrived live, not from `get_events`.
+3. The event's `boot_id` is the gate's. A reboot closes every open gate.
+4. The event's `started_ms` is after `prompt_ms`. A pat or a touch that began before the prompt, even one released or merged after it, answers nothing.
+5. The gate is still open, and it closes on the first event that answers it, so one gesture approves one action.
+
+`AnswersGate` in `head_events.h` is the robot-side half of this check (2 to 4), with host tests for the case from the PR #25 review: pat released at 100 ms, sent at 620 ms with `t_ms` 100, prompt at 300 ms, not an approval. Events recovered from history, after a reset or a gap, go into the session log and never approve or decline anything.
 
 `get_events` also returns `timing` since boot: `touch_gap_max_ms` (longest gap between two touch reads, the worst case from a pat to the face before the reaction itself), `nfc_poll_max_ms` and `nfc_timeouts`.
 

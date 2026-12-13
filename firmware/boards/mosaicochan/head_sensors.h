@@ -44,9 +44,10 @@ public:
 
     // bus: the I2C master bus on GPIO0/GPIO1. allow_mpr121_0x5a is false on
     // board v1.0, where the touch screen already holds 0x5A on that bus.
+    // allow_nfc is false on v1.0 unless HEAD_NFC_ON_V1_0 is set (config.h).
     // Returns false only when no sensor answered at all.
-    bool Begin(i2c_master_bus_handle_t bus, bool allow_mpr121_0x5a, ReactionCallback on_reaction,
-               EventCallback on_event);
+    bool Begin(i2c_master_bus_handle_t bus, bool allow_mpr121_0x5a, bool allow_nfc,
+               ReactionCallback on_reaction, EventCallback on_event);
 
     // Events after the reader's cursor (boot_id, after_seq), oldest first,
     // with reset and missed set as head_events.h describes.
@@ -57,6 +58,7 @@ public:
     bool has_touch() const { return mpr121_ != nullptr; }
     bool has_proximity() const { return apds_ != nullptr; }
     bool has_nfc() const { return pn532_ != nullptr; }
+    bool nfc_enabled() const { return nfc_enabled_; }
     std::string Summary() const;
 
 private:
@@ -64,6 +66,7 @@ private:
     i2c_master_dev_handle_t mpr121_ = nullptr;
     i2c_master_dev_handle_t apds_ = nullptr;
     i2c_master_dev_handle_t pn532_ = nullptr;
+    bool nfc_enabled_ = true;
     uint8_t mpr121_addr_ = 0;
     ReactionCallback on_reaction_;
     EventCallback on_event_;

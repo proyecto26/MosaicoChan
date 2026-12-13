@@ -17,7 +17,10 @@
 
 struct HeadEvent {
     uint32_t seq = 0;
-    int64_t t_ms = 0;  // milliseconds since boot (monotonic)
+    int64_t t_ms = 0;  // milliseconds since boot (monotonic): when it was recognised
+    // When the person began it: the first touch of the first merged pat, the
+    // hand arriving over the sensor, the tag being read. Always <= t_ms.
+    int64_t started_ms = 0;
     std::string type;  // "pat", "wave" or "nfc_tap"
     int count = 1;     // pats merged into this event
     std::string uid;   // NFC tag UID in hex, for nfc_tap
@@ -37,6 +40,25 @@ struct HeadEventPage {
     uint32_t last_seq = 0;
     std::vector<HeadEvent> events;
 };
+
+// An approval gate on the robot's clock (#15). The PC opens it when the
+// prompt is presented, with the robot's now_ms from that same call, and
+// names the action it is asking about.
+struct HeadGate {
+    uint32_t boot_id = 0;
+    int64_t prompt_ms = 0;
+};
+
+// Whether an event can answer a gate: it was delivered live, it is from the
+// same boot, and the person began it after the prompt was presented. A pat
+// released before the prompt but merged and sent after it does not count,
+// and neither does anything recovered from history. Which action the gate is
+// about stays on the PC; the event answers only the gate that was open.
+inline bool AnswersGate(const HeadEvent& event, uint32_t event_boot_id, bool live,
+                        const HeadGate& gate) {
+    return live && gate.boot_id != 0 && event_boot_id == gate.boot_id &&
+           event.started_ms > gate.prompt_ms;
+}
 
 class HeadEventLog {
 public:

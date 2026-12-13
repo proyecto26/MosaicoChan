@@ -99,7 +99,7 @@ i2c_master_dev_handle_t HeadSensors::AddDevice(i2c_master_bus_handle_t bus, uint
     return dev;
 }
 
-bool HeadSensors::Begin(i2c_master_bus_handle_t bus, bool allow_mpr121_0x5a,
+bool HeadSensors::Begin(i2c_master_bus_handle_t bus, bool allow_mpr121_0x5a, bool allow_nfc,
                         ReactionCallback on_reaction, EventCallback on_event) {
     on_reaction_ = std::move(on_reaction);
     on_event_ = std::move(on_event);
@@ -136,8 +136,9 @@ bool HeadSensors::Begin(i2c_master_bus_handle_t bus, bool allow_mpr121_0x5a,
     }
 
     // The PN532 may NACK its first address while it wakes up.
-    pn532_ = AddDevice(bus, HEAD_PN532_ADDR);
-    if (pn532_ == nullptr) {
+    nfc_enabled_ = allow_nfc;
+    pn532_ = allow_nfc ? AddDevice(bus, HEAD_PN532_ADDR) : nullptr;
+    if (allow_nfc && pn532_ == nullptr) {
         vTaskDelay(pdMS_TO_TICKS(20));
         pn532_ = AddDevice(bus, HEAD_PN532_ADDR);
     }
@@ -167,7 +168,8 @@ std::string HeadSensors::Summary() const {
     char buf[128];
     snprintf(buf, sizeof(buf), "touch MPR121 %s, proximity APDS-9960 %s, NFC PN532 %s",
              mpr121_ ? (mpr121_addr_ == HEAD_MPR121_ADDR_A ? "at 0x5A" : "at 0x5B") : "missing",
-             apds_ ? "at 0x39" : "missing", pn532_ ? "at 0x24" : "missing");
+             apds_ ? "at 0x39" : "missing",
+             pn532_ ? "at 0x24" : (nfc_enabled_ ? "missing" : "off on this board"));
     return buf;
 }
 
@@ -238,10 +240,12 @@ void HeadSensors::PollTouch(int64_t now) {
         on_reaction_("pat");
     }
     int64_t t_ms = 0;
-    if (const int count = pats_.TakeReady(now, t_ms); count > 0) {
+    int64_t started_ms = 0;
+    if (const int count = pats_.TakeReady(now, t_ms, started_ms); count > 0) {
         HeadEvent event;
         event.type = "pat";
         event.t_ms = t_ms;
+        event.started_ms = started_ms;
         event.count = count;
         Queue(event);
     }
@@ -297,6 +301,7 @@ void HeadSensors::PollProximity(int64_t now) {
     HeadEvent event;
     event.type = "wave";
     event.t_ms = now;
+    event.started_ms = waves_.started_ms();
     Queue(event);
 }
 
@@ -337,6 +342,7 @@ void HeadSensors::PollNfc(int64_t now) {
     HeadEvent event;
     event.type = "nfc_tap";
     event.t_ms = now;
+    event.started_ms = now;
     event.uid = uid;
     Queue(event);
 }
