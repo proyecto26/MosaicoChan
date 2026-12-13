@@ -115,7 +115,7 @@ Reconnecting and de-duplicating (#9, #10):
 
 Approval gates (#15). A live flag and an arrival time are not enough: a pat released before the prompt can still be merged and sent after it. An event answers a gate only when all of these hold:
 
-1. When the PC presents the exact prompt, it opens a gate for one action: its own `gate_id`, the action it asks about, the robot's `boot_id`, and `prompt_ms`, the robot's `now_ms` read once the prompt is on screen (for example from a `get_events` call made right after the tool that shows it returns).
+1. The PC presents the exact prompt with `self.robot.show_prompt` (`text`, `gate_id`) and opens a gate for one action: its own `gate_id`, the action it asks about, and the `boot_id` and `prompt_ms` the tool returns. `prompt_ms` is the robot's clock right after the text was handed to the display, so it and the events' `started_ms` come from the same clock.
 2. The event arrived live, not from `get_events`.
 3. The event's `boot_id` is the gate's. A reboot closes every open gate.
 4. The event's `started_ms` is after `prompt_ms`. A pat or a touch that began before the prompt, even one released or merged after it, answers nothing.

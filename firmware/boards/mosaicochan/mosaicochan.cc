@@ -927,6 +927,39 @@ private:
                 cJSON_AddNumberToObject(t, "nfc_timeouts", timing.nfc_timeouts);
                 return root;
             });
+
+        // Approval gates (#15): the PC shows the question with this tool and
+        // gets the robot's own clock back in the same call, so prompt_ms and
+        // the events' started_ms come from one clock. See AnswersGate in
+        // head_events.h and firmware/README.md, "Head sensors".
+        McpServer::GetInstance().AddTool(
+            "self.robot.show_prompt",
+            "Show an approval question on the robot's screen and open a gate for one action. "
+            "Returns gate_id (yours, echoed back), boot_id and prompt_ms, the robot's clock "
+            "when the question went on screen. Only a live pat or wave event from the same "
+            "boot_id with started_ms greater than prompt_ms may answer this gate; close it on "
+            "the first such event.",
+            PropertyList({Property("text", kPropertyTypeString).SetMaxLength(200),
+                          Property("gate_id", kPropertyTypeInteger, 1, 2147483647)}),
+            [this](const PropertyList& properties) -> ToolResult {
+                if (!head_sensors_ready_ ||
+                    (!head_sensors_.has_touch() && !head_sensors_.has_proximity())) {
+                    return std::unexpected("no touch or proximity sensor to answer a prompt");
+                }
+                if (display_ == nullptr) {
+                    return std::unexpected("no display to show the prompt on");
+                }
+                const std::string text = properties["text"].value<std::string>();
+                display_->SetChatMessage("system", text.c_str());
+                // Read after the text is handed to the display, so a gesture
+                // begun before this call returns never counts as an answer.
+                const int64_t prompt_ms = NowMs();
+                cJSON* root = cJSON_CreateObject();
+                cJSON_AddNumberToObject(root, "gate_id", properties["gate_id"].value<int>());
+                cJSON_AddNumberToObject(root, "boot_id", head_sensors_.boot_id());
+                cJSON_AddNumberToObject(root, "prompt_ms", static_cast<double>(prompt_ms));
+                return root;
+            });
     }
 
 public:
