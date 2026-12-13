@@ -564,6 +564,13 @@ private:
         // Use dedicated initialization to keep the internal pull-up enabled.
         InitializeCameraFlash();
 
+#if CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG
+        // The mosaicochan-usbdebug build keeps the USB Serial/JTAG console for
+        // logs, and it needs GPIO33, which is camera D2. Leave the camera off.
+        // The camera I2C bus stays up for the head sensors.
+        ESP_LOGW(TAG, "camera off: this build uses the USB Serial/JTAG console");
+        return;
+#endif
         // Camera D2 is GPIO33, shared with USB Serial/JTAG. This build uses
         // the UART console, and JTAG must release the pad before DVP starts.
         usb_serial_jtag_ll_disable_intr_mask(USB_SERIAL_JTAG_LL_INTR_MASK);
@@ -779,7 +786,8 @@ private:
         mcp_server.AddTool(
             "self.robot.set_reflexes",
             "Turn the head's idle glances, breathing and speaking nods on or off, for example "
-            "to keep the head still while filming a product close-up.",
+            "to keep the head still while filming a product close-up. Turning them off lasts "
+            "until this session ends; then the head eases back to rest and they resume.",
             PropertyList({Property("enabled", kPropertyTypeBoolean)}),
             [this](const PropertyList& properties) -> ToolResult {
                 const bool enabled = properties["enabled"].value<bool>();

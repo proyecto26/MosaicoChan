@@ -32,10 +32,24 @@ git submodule update --init --recursive
 cd /path/to/MosaicoChan
 firmware/scripts/fetch_xiaozhi.sh
 cd firmware/xiaozhi
-python3 scripts/build.py proyecto26/mosaicochan
+python3 scripts/build.py proyecto26/mosaicochan --name mosaicochan
 ```
 
 The firmware image ends up in `firmware/xiaozhi/build/`. Flash it with `idf.py -p <port> flash monitor` from the same folder.
+
+### Logs
+
+The `mosaicochan` build sends its console to UART0 and turns USB Serial/JTAG off, because camera D2 is GPIO33, which USB Serial/JTAG also uses. After a reset the USB console does not come back. Read the logs with a USB to UART adapter on UART0, or build the debug variant:
+
+```bash
+python3 scripts/build.py proyecto26/mosaicochan --name mosaicochan-usbdebug
+```
+
+It keeps the console on USB Serial/JTAG and leaves the camera off; everything else, the head sensors included, is the same. Use it on the bench only, not for the demo.
+
+### Server
+
+The board does not set `CONFIG_OTA_URL`, so a build checks for updates and its voice server at xiaozhi's public default. Nothing in this repo points at a developer's own PC. To use your own server, open the setup portal the robot shows on first boot (the Wi-Fi setup network) and enter its address in the custom OTA URL field. It is saved on the robot (NVS) and used from the first connection. For a local build, a `CONFIG_OTA_URL` line in an `sdkconfig` you do not commit works too.
 
 After editing anything in `boards/mosaicochan/`, run `firmware/scripts/add_board.py firmware/xiaozhi` (or the fetch script again) before rebuilding.
 
@@ -72,7 +86,7 @@ Device tools, with M5Stack StackChan's names so prompts carry over:
 | `self.robot.set_head_torque` | Hold the head, or let it go to pose it by hand. Both servos are always tried, and an error names the one that did not answer |
 | `self.robot.set_reflexes` | Pause or resume the idle glances, breathing and speaking nods |
 
-Reflexes run on the device and need no network: small glances when idle, a slow breath, facing the person while listening, and nods while speaking. A tool call takes the head over for 5 seconds. If either servo's torque state is off or unknown, nothing moves: boot centring is skipped, the reflexes and the pat nod pause, and `set_head_angles` refuses, until `set_head_torque` succeeds on both. A move whose servo stops acknowledging gives up after 200 ms and reports `stalled` instead of claiming it arrived.
+Reflexes run on the device and need no network: small glances when idle, a slow breath, facing the person while listening, and nods while speaking. A tool call takes the head over for 5 seconds. When the PC's session ends or its link drops (5 seconds without connecting, listening or speaking), the head eases back to the boot pose over 1.2 s and the reflexes resume, even if the PC turned them off, so the robot never stays frozen in a pose while offline. Torque is left as it is: a head the PC released stays released, and the robot never turns torque on by itself. If either servo's torque state is off or unknown, nothing moves: boot centring is skipped, the reflexes and the pat nod pause, and `set_head_angles` refuses, until `set_head_torque` succeeds on both. A move whose servo stops acknowledging gives up after 200 ms and reports `stalled` instead of claiming it arrived.
 
 ## Head sensors (#8)
 

@@ -10,6 +10,9 @@
 
 #include "application.h"
 #include "servo_neck.h"
+#include "session_watch.h"
+
+#include <esp_log.h>
 
 #include <esp_random.h>
 #include <esp_timer.h>
@@ -36,6 +39,7 @@ public:
         hold_until_ms_.store(NowMs() + kHoldAfterCommandMs);
     }
 
+    // Lasts until the PC's session ends (see HEAD_REST_AFTER_SESSION_MS).
     void SetEnabled(bool enabled) { enabled_.store(enabled); }
     bool enabled() const { return enabled_.load(); }
 
@@ -79,12 +83,18 @@ private:
         while (true) {
             vTaskDelay(pdMS_TO_TICKS(kTickMs));
             const uint32_t now = NowMs();
+            const DeviceState state = Application::GetInstance().GetDeviceState();
+            const bool in_session = state == kDeviceStateConnecting ||
+                                    state == kDeviceStateListening ||
+                                    state == kDeviceStateSpeaking;
+            if (session_.Ended(now, in_session)) {
+                ReturnToRest(now, next_breath_ms);
+            }
             if (!enabled_.load() || !neck_->torque_on() ||
                 static_cast<int32_t>(now - hold_until_ms_.load()) < 0) {
                 continue;
             }
 
-            const DeviceState state = Application::GetInstance().GetDeviceState();
             const bool state_changed = state != last_state;
             last_state = state;
             const int base_yaw = base_yaw_.load();
@@ -133,6 +143,21 @@ private:
         }
     }
 
+    // The session is over: drop what the PC asked the head to hold or skip,
+    // ease back to the boot pose and let the reflexes run again. Torque is
+    // not touched, so a head the PC released stays released.
+    void ReturnToRest(uint32_t now, uint32_t& next_breath_ms) {
+        ESP_LOGI("NeckReflexes", "PC session ended: easing the head to rest, reflexes on");
+        enabled_.store(true);
+        hold_until_ms_.store(0);
+        base_yaw_.store(BOOT_INIT_YAW_DEG);
+        base_pitch_.store(BOOT_INIT_PITCH_DEG);
+        if (neck_->torque_on() &&
+            neck_->StartMove(BOOT_INIT_YAW_DEG, BOOT_INIT_PITCH_DEG, HEAD_REST_MOVE_MS)) {
+            next_breath_ms = now + HEAD_REST_MOVE_MS;
+        }
+    }
+
     void Breathe(uint32_t now, uint32_t& next_breath_ms, bool& breath_up) {
         if (neck_->moving() || static_cast<int32_t>(now - next_breath_ms) < 0) {
             return;
@@ -148,4 +173,5 @@ private:
     std::atomic<int> base_yaw_{BOOT_INIT_YAW_DEG};
     std::atomic<int> base_pitch_{BOOT_INIT_PITCH_DEG};
     std::atomic<uint32_t> hold_until_ms_{0};
+    SessionWatch session_{HEAD_REST_AFTER_SESSION_MS};
 };
