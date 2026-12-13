@@ -97,6 +97,12 @@ jobs:
           cd firmware/xiaozhi
           python3 scripts/build.py proyecto26/mosaicochan
 
+      - name: Check free space in the app partition
+        # Warns below 10% free; fails only if the image does not fit.
+        run: |
+          . "$IDF_PATH/export.sh" > /dev/null
+          python3 firmware/scripts/check_image_size.py firmware/xiaozhi/build --warn-below 10
+
       - name: Report image size
         run: |
           . "$IDF_PATH/export.sh" > /dev/null

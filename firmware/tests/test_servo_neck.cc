@@ -196,4 +196,49 @@ TEST(torque_off_clears_the_old_target) {
     CHECK_EQ(rig.neck.yaw_target_deg(), rig.neck.yaw_deg());
 }
 
+// Review on a112931: with yaw silent at boot, the board's 1,500 ms boot
+// centring must not move pitch around an axis in an unknown state.
+TEST(boot_centring_does_not_move_pitch_when_yaw_is_unknown) {
+    fake_now_us() = 0;
+    Neck neck;
+    neck.bus_for_test().read_fails[SERVO_YAW_ID] = true;
+    neck.bus_for_test().position[SERVO_PITCH_ID] = 576;
+    neck.Begin();
+    neck.bus_for_test().writes.clear();
+    CHECK(!neck.torque_on());
+    CHECK(!neck.StartMove(BOOT_INIT_YAW_DEG, BOOT_INIT_PITCH_DEG, 1500));
+    for (int i = 0; i < 75; ++i) {
+        fake_advance_ms(Neck::MOTION_TICK_MS);
+        neck.Tick();
+    }
+    CHECK_EQ(neck.bus_for_test().writes.size(), 0u);
+    CHECK_EQ(neck.bus_for_test().position[SERVO_PITCH_ID], 576);
+    CHECK(!neck.moving());
+}
+
+TEST(no_move_is_staged_while_torque_is_off) {
+    Rig rig;
+    rig.neck.SetTorque(false);
+    CHECK(!rig.neck.StartMove(30, 10, 200));
+    rig.Run(300);
+    CHECK_EQ(rig.bus().writes.size(), 0u);
+    CHECK_EQ(rig.neck.yaw_target_deg(), rig.neck.yaw_deg());
+}
+
+TEST(motion_resumes_once_both_servos_confirm_torque) {
+    fake_now_us() = 0;
+    Neck neck;
+    neck.bus_for_test().read_fails[SERVO_YAW_ID] = true;
+    neck.Begin();
+    neck.bus_for_test().read_fails[SERVO_YAW_ID] = false;
+    CHECK(neck.SetTorque(true).ok());
+    CHECK(neck.StartMove(20, 10, 200));
+    for (int i = 0; i < 15; ++i) {
+        fake_advance_ms(Neck::MOTION_TICK_MS);
+        neck.Tick();
+    }
+    CHECK_EQ(neck.yaw_deg(), 20);
+    CHECK_EQ(neck.pitch_deg(), 10);
+}
+
 int main() { return RunAllTests(); }

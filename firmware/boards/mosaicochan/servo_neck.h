@@ -19,6 +19,7 @@
 #include <freertos/semphr.h>
 #include <freertos/task.h>
 
+#include <atomic>
 #include <cmath>
 #include <cstdint>
 
@@ -134,10 +135,13 @@ public:
     // How many of the two servos answered at boot.
     int servos_found() const { return servos_found_; }
 
-    // Stage a move. Returns immediately; Tick() does the work.
-    void StartMove(int yaw_deg, int pitch_deg, uint32_t duration_ms) {
-        if (!ready_) {
-            return;
+    // Stage a move. Returns immediately; Tick() does the work. Refuses, and
+    // returns false, unless both servos acknowledged torque on: every caller
+    // (boot centring, tools, reflexes, the pat nod) goes through here, so a
+    // servo in an unknown state never has its partner moved around it.
+    bool StartMove(int yaw_deg, int pitch_deg, uint32_t duration_ms) {
+        if (!ready_ || !torque_on()) {
+            return false;
         }
         yaw_deg = Clamp(yaw_deg, SAFE_YAW_MIN, SAFE_YAW_MAX);
         pitch_deg = Clamp(pitch_deg, SAFE_PITCH_MIN, SAFE_PITCH_MAX);
@@ -148,6 +152,7 @@ public:
         Stage(yaw_, yaw_deg, now_ms, duration_ms, token);
         Stage(pitch_, pitch_deg, now_ms, duration_ms, token);
         xSemaphoreGive(motion_mutex_);
+        return true;
     }
 
     // Invalidate in-flight requests without staging a new one - used when torque is dropped or
@@ -245,6 +250,14 @@ public:
     // One step of interpolation for both axes. Call every MOTION_TICK_MS from a task.
     void Tick() {
         if (!ready_) {
+            return;
+        }
+        // Second guard, for a move staged before torque was lost: write
+        // nothing while either axis is off or unknown, and drop the move.
+        if (!torque_on()) {
+            if (yaw_.moving || pitch_.moving) {
+                InvalidateRequests();
+            }
             return;
         }
         uint32_t now_ms = NowMs();
@@ -408,8 +421,9 @@ private:
     Axis pitch_;
     uint64_t next_token_ = 0;
     bool ready_ = false;
-    Torque yaw_torque_ = Torque::kUnknown;
-    Torque pitch_torque_ = Torque::kUnknown;
+    // Written by SetTorque on the tool task, read by Tick on the neck task.
+    std::atomic<Torque> yaw_torque_{Torque::kUnknown};
+    std::atomic<Torque> pitch_torque_{Torque::kUnknown};
     int servos_found_ = 0;
 
 #ifdef SERVO_NECK_TESTING
