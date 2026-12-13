@@ -1,0 +1,19 @@
+{
+  "skills": {
+    "github-stacked-prs": {
+      "commit": "27cbc3df00993e9926a7ff8761f110ec461bd706",
+      "computedHash": "ac60805e066d6bff721b1cfb00d09d164a3a958113edb0bc88e318706394c148",
+      "skillPath": "skills/github-stacked-prs/SKILL.md",
+      "source": "proyecto26/github-skills",
+      "sourceType": "github"
+    },
+    "github-writing-templates": {
+      "commit": "27cbc3df00993e9926a7ff8761f110ec461bd706",
+      "computedHash": "caa191d431afda085ac4564fe64012af4c594e01f12e772c48bca7f87a6b0639",
+      "skillPath": "skills/github-writing-templates/SKILL.md",
+      "source": "proyecto26/github-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
