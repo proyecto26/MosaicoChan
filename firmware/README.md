@@ -38,6 +38,27 @@ The firmware image ends up in `firmware/xiaozhi/build/`. Flash it with `idf.py -
 
 After editing anything in `boards/mosaicochan/`, run `firmware/scripts/add_board.py firmware/xiaozhi` (or the fetch script again) before rebuilding.
 
+## Neck (#7)
+
+Two SCS0009 servos on UART1 (TX GPIO47, RX GPIO46, 1 Mbaud): ID 1 turns the head (yaw), ID 2 tilts it (pitch). Both ship as ID 1, so connect one at a time and move the tilt servo to ID 2 first (see [docs/firmware-port.md](../docs/firmware-port.md)).
+
+Before the first run with the head mounted:
+
+1. Power the servos from their own 5 V supply, not the Mosaico.
+2. Check the voltage on the servo data line. If it is above 3.3 V, GPIO46 needs a level shifter.
+3. With torque off (`self.robot.set_head_torque` with `on: false`), pose the head straight and level and read the raw positions from the boot log (`servo N held at raw ...`). Put them in `SERVO_YAW_CENTER_POS` and `SERVO_PITCH_CENTER_POS` in `boards/mosaicochan/config.h`, and flip `SERVO_*_DIRECTION` if an axis turns the wrong way.
+
+Device tools, with M5Stack StackChan's names so prompts carry over:
+
+| Tool | What it does |
+| --- | --- |
+| `self.robot.get_head_angles` | Current yaw and pitch, and whether the head is moving |
+| `self.robot.set_head_angles` | Turn to `yaw` and `pitch` (leave one out to keep it) at `speed` 100 to 1000 |
+| `self.robot.set_head_torque` | Hold the head, or let it go to pose it by hand |
+| `self.robot.set_reflexes` | Pause or resume the idle glances, breathing and speaking nods |
+
+Reflexes run on the device and need no network: small glances when idle, a slow breath, facing the person while listening, and nods while speaking. A tool call takes the head over for 5 seconds.
+
 ## Spike checklist (#6)
 
 What a bench run on the Mosaico has to show before the servo and sensor layers build on it:

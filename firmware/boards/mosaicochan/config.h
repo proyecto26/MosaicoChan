@@ -3,6 +3,7 @@
 
 #include <driver/gpio.h>
 #include <driver/spi_master.h>
+#include <driver/uart.h>
 
 // ESP-Mosaico has an ES8311 codec at 7-bit I2C address 0x19. esp_codec_dev
 // uses the 8-bit address form for this device.
@@ -95,5 +96,40 @@
 #define CAMERA_I2C_PORT_V1_2 I2C_NUM_1
 #define CAMERA_I2C_SDA GPIO_NUM_0
 #define CAMERA_I2C_SCL GPIO_NUM_1
+
+// ---------------------------------------------------------------- MosaicoChan neck
+
+// Two Feetech SCS0009 servos on one half-duplex bus through the right slot (H1).
+// UART0 (GPIO58/59) stays the console.
+#define SERVO_UART_NUM UART_NUM_1
+#define SERVO_BAUDRATE 1000000
+#define SERVO_TX_PIN GPIO_NUM_47
+#define SERVO_RX_PIN GPIO_NUM_46
+// The dock joins TX to the data line through 1 kOhm and wires RX straight to
+// it, so RX hears our own frames. Set to 0 if the wiring changes.
+#define SERVO_BUS_ECHO 1
+#define SERVO_YAW_ID 1    // pan
+#define SERVO_PITCH_ID 2  // tilt
+
+// Calibration. Measure these on the bench rig: the centre is the raw position
+// (0..1023) where the head looks straight ahead and level, and the direction
+// is -1 when a positive angle turns the wrong way. Steps per degree use M5's
+// 0.3125 deg/step (16 steps per 5 degrees) until it is measured.
+#define SERVO_YAW_CENTER_POS 512
+#define SERVO_PITCH_CENTER_POS 512
+#define SERVO_YAW_DIRECTION 1
+#define SERVO_PITCH_DIRECTION 1
+#define SERVO_STEPS_PER_5_DEG 16
+
+// Angle limits in degrees. Pitch is the range checked for collisions in the
+// printed dock (positive looks up). Both are clamped where a tool call
+// arrives and again where a position is written to the servo.
+#define SAFE_YAW_MIN -90
+#define SAFE_YAW_MAX 90
+#define SAFE_PITCH_MIN -5
+#define SAFE_PITCH_MAX 45
+
+#define BOOT_INIT_YAW_DEG 0
+#define BOOT_INIT_PITCH_DEG 0
 
 #endif  // MOSAICOCHAN_CONFIG_H

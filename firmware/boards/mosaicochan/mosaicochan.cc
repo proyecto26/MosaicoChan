@@ -18,6 +18,8 @@
 #include "led/gpio_led.h"
 #include "lvgl_theme.h"
 #include "mcp_server.h"
+#include "neck_reflexes.h"
+#include "servo_neck.h"
 #include "settings.h"
 #include "wifi_board.h"
 
@@ -34,6 +36,10 @@
 #include <freertos/task.h>
 #include <hal/usb_serial_jtag_ll.h>
 
+#include <cJSON.h>
+
+#include <algorithm>
+#include <cstdlib>
 #include <cstring>
 
 #define TAG "MosaicoChan"
@@ -200,6 +206,10 @@ private:
     bool touch_recovery_logged_ = false;
     EspVideo* camera_ = nullptr;
     bq27220_handle_t battery_ = nullptr;
+    // The neck. Null when the bus did not come up at all.
+    ServoNeck* neck_ = nullptr;
+    NeckReflexes* reflexes_ = nullptr;
+    TaskHandle_t neck_task_ = nullptr;
 
     bool IsV1_0() const { return variant_ == BoardVariant::kV1_0; }
 
@@ -603,6 +613,131 @@ private:
             });
     }
 
+    // ---------------------------------------------------------------- MosaicoChan neck
+
+    static constexpr int kKeepAxis = -9999;  // StackChan's "leave this axis alone"
+
+    void InitializeServoNeck() {
+        neck_ = new ServoNeck();
+        if (!neck_->Begin()) {
+            delete neck_;
+            neck_ = nullptr;
+            ESP_LOGE(TAG, "servo bus did not start; the head will not move");
+            return;
+        }
+        if (neck_->servos_found() < 2) {
+            ESP_LOGE(TAG, "only %d of 2 head servos answered on UART%d (TX %d, RX %d)",
+                     neck_->servos_found(), (int)SERVO_UART_NUM, (int)SERVO_TX_PIN,
+                     (int)SERVO_RX_PIN);
+            Application::GetInstance().Schedule([this]() {
+                if (display_ != nullptr) {
+                    display_->ShowNotification("Head servos not found", 10000);
+                }
+            });
+        }
+
+        // Tick on its own task. StartMove is non-blocking so speech, the face and
+        // touch keep running while the head moves.
+        xTaskCreate(
+            [](void* self) {
+                auto* board = static_cast<MosaicoChanBoard*>(self);
+                while (true) {
+                    board->neck_->Tick();
+                    vTaskDelay(pdMS_TO_TICKS(ServoNeck::MOTION_TICK_MS));
+                }
+            },
+            "servo_neck", 3072, this, 4, &neck_task_);
+        neck_->StartMove(BOOT_INIT_YAW_DEG, BOOT_INIT_PITCH_DEG, 1500);
+
+        reflexes_ = new NeckReflexes(neck_);
+        reflexes_->Start();
+        InitializeNeckTools();
+    }
+
+    // Tool names and arguments match M5Stack StackChan's (firmware/main/hal/hal_mcp.cpp),
+    // so prompts written for StackChan work unchanged.
+    void InitializeNeckTools() {
+        auto& mcp_server = McpServer::GetInstance();
+
+        mcp_server.AddTool(
+            "self.robot.get_head_angles",
+            "Returns the current yaw and pitch of the head in degrees. Neutral is "
+            "{yaw: 0, pitch: 0}; negative yaw is the robot's left, positive pitch looks up.",
+            PropertyList(), [this](const PropertyList&) -> ToolResult {
+                if (neck_->servos_found() == 0) {
+                    return std::unexpected("no head servo answered at boot; the head cannot move");
+                }
+                cJSON* root = cJSON_CreateObject();
+                cJSON_AddNumberToObject(root, "yaw", neck_->yaw_deg());
+                cJSON_AddNumberToObject(root, "pitch", neck_->pitch_deg());
+                cJSON_AddBoolToObject(root, "moving", neck_->moving());
+                cJSON_AddBoolToObject(root, "torque", neck_->torque_on());
+                return root;
+            });
+
+        mcp_server.AddTool(
+            "self.robot.set_head_angles",
+            "Turn the head. For natural interaction stay within +/- 45 degrees of yaw. "
+            "Yaw " + std::to_string(SAFE_YAW_MIN) + " to " + std::to_string(SAFE_YAW_MAX) +
+                " (negative is your left), pitch " + std::to_string(SAFE_PITCH_MIN) + " to " +
+                std::to_string(SAFE_PITCH_MAX) +
+                " (positive is up). Leave an axis out to keep it where it is. Speed 100 to "
+                "1000, 150 is natural. Returns as soon as the move starts.",
+            PropertyList({Property("yaw", kPropertyTypeInteger, kKeepAxis, kKeepAxis, SAFE_YAW_MAX),
+                          Property("pitch", kPropertyTypeInteger, kKeepAxis, kKeepAxis,
+                                   SAFE_PITCH_MAX),
+                          Property("speed", kPropertyTypeInteger, 150, 100, 1000)}),
+            [this](const PropertyList& properties) -> ToolResult {
+                if (neck_->servos_found() == 0) {
+                    return std::unexpected("no head servo answered at boot; the head cannot move");
+                }
+                if (!neck_->torque_on()) {
+                    return std::unexpected(
+                        "torque is off; turn it on with self.robot.set_head_torque first");
+                }
+                int yaw = properties["yaw"].value<int>();
+                int pitch = properties["pitch"].value<int>();
+                const int speed = properties["speed"].value<int>();
+                if (yaw == kKeepAxis) yaw = neck_->yaw_deg();
+                if (pitch == kKeepAxis) pitch = neck_->pitch_deg();
+                yaw = std::clamp(yaw, SAFE_YAW_MIN, SAFE_YAW_MAX);
+                pitch = std::clamp(pitch, SAFE_PITCH_MIN, SAFE_PITCH_MAX);
+
+                // Speed is half a degree per second per unit: 150 turns 75 degrees a second.
+                const int travel = std::max(std::abs(yaw - neck_->yaw_deg()),
+                                            std::abs(pitch - neck_->pitch_deg()));
+                const uint32_t duration_ms =
+                    std::max<uint32_t>(120, static_cast<uint32_t>(travel * 2000 / speed));
+                neck_->StartMove(yaw, pitch, duration_ms);
+                reflexes_->NoteCommandedMove(yaw, pitch);
+                return true;
+            });
+
+        mcp_server.AddTool(
+            "self.robot.set_head_torque",
+            "Hold the head in place, or let go of it so it can be posed by hand. Turning it "
+            "back on holds wherever the head is.",
+            PropertyList({Property("on", kPropertyTypeBoolean)}),
+            [this](const PropertyList& properties) -> ToolResult {
+                const bool on = properties["on"].value<bool>();
+                if (!neck_->SetTorque(on)) {
+                    return std::unexpected("the servos did not acknowledge the torque change");
+                }
+                return on;
+            });
+
+        mcp_server.AddTool(
+            "self.robot.set_reflexes",
+            "Turn the head's idle glances, breathing and speaking nods on or off, for example "
+            "to keep the head still while filming a product close-up.",
+            PropertyList({Property("enabled", kPropertyTypeBoolean)}),
+            [this](const PropertyList& properties) -> ToolResult {
+                const bool enabled = properties["enabled"].value<bool>();
+                reflexes_->SetEnabled(enabled);
+                return enabled;
+            });
+    }
+
 public:
     MosaicoChanBoard() : ai_button_(AI_BUTTON_GPIO) {
         InitializePower();
@@ -613,6 +748,7 @@ public:
         InitializeTouch();
         InitializeCamera();
         InitializeTools();
+        InitializeServoNeck();
     }
 
     AudioCodec* GetAudioCodec() override {
