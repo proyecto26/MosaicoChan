@@ -132,4 +132,12 @@
 #define BOOT_INIT_YAW_DEG 0
 #define BOOT_INIT_PITCH_DEG 0
 
+// When the PC's session ends or its link drops (the robot has not been
+// connecting, listening or speaking for this long), the head eases back to the
+// boot pose over HEAD_REST_MOVE_MS and the reflexes resume, so it does not keep
+// holding a pose or stay frozen with reflexes off. Torque is left as it is:
+// the robot keeps breathing offline, and it never turns torque on by itself.
+#define HEAD_REST_AFTER_SESSION_MS 5000
+#define HEAD_REST_MOVE_MS 1200
+
 #endif  // MOSAICOCHAN_CONFIG_H

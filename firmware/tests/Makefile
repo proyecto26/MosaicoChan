@@ -5,7 +5,7 @@ CXX ?= g++
 CXXFLAGS ?= -std=c++23 -Wall -Wextra -Werror -O1 -g
 BOARD := ../boards/mosaicochan
 INCLUDES := -Istubs -I$(BOARD) -I.
-TESTS := test_servo_neck
+TESTS := test_servo_neck test_session_watch
 
 .PHONY: all clean
 all: $(TESTS:%=build/%)

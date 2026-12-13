@@ -783,7 +783,8 @@ private:
         mcp_server.AddTool(
             "self.robot.set_reflexes",
             "Turn the head's idle glances, breathing and speaking nods on or off, for example "
-            "to keep the head still while filming a product close-up.",
+            "to keep the head still while filming a product close-up. Turning them off lasts "
+            "until this session ends; then the head eases back to rest and they resume.",
             PropertyList({Property("enabled", kPropertyTypeBoolean)}),
             [this](const PropertyList& properties) -> ToolResult {
                 const bool enabled = properties["enabled"].value<bool>();
