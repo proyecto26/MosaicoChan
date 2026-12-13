@@ -54,7 +54,9 @@ def main() -> None:
     dest = main_dir / "boards" / BOARD_DIR
     if dest.exists():
         shutil.rmtree(dest)
-    shutil.copytree(BOARD_SRC, dest)
+    # Ninja must rebuild the board even when a checkout supplied older files.
+    # copy2 preserves those timestamps and can leave stale objects in the image.
+    shutil.copytree(BOARD_SRC, dest, copy_function=shutil.copy)
 
     insert_once(main_dir / "Kconfig.projbuild", KCONFIG_ANCHOR, KCONFIG_ENTRY, after=True)
     insert_once(main_dir / "CMakeLists.txt", CMAKE_ANCHOR, CMAKE_ENTRY, after=False)
