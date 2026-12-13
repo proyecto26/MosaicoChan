@@ -9,6 +9,7 @@
 #include "config.h"
 
 #include <esp_log.h>
+#include <esp_random.h>
 #include <esp_timer.h>
 #include <freertos/task.h>
 
@@ -20,8 +21,30 @@
 namespace {
 
 constexpr int kI2cTimeoutMs = 50;
+// The PN532 shares the bus with the touch and proximity chips, and a
+// transaction holds the bus until it ends. Keep its transactions short so a
+// PN532 that stretches the clock or stops answering cannot stall a pat.
+constexpr int kPnI2cTimeoutMs = 10;
+
+// Latency budget for the 100 ms face reaction in #8. A pat or a wave is seen
+// at the first gesture read after it ends: at most HEAD_TOUCH_TICK_MS, plus
+// waiting behind one PN532 transaction for the bus, plus our own read.
+static_assert(HEAD_TOUCH_TICK_MS + kPnI2cTimeoutMs + kI2cTimeoutMs <= 100,
+              "a pat or wave could take longer than 100 ms to reach the face");
+// A tag is seen at the next poll: at most the poll interval plus one poll,
+// which gives up after HEAD_NFC_READ_TIMEOUT_MS.
+static_assert(HEAD_NFC_POLL_MS + HEAD_NFC_READ_TIMEOUT_MS <= 100,
+              "an NFC tap could take longer than 100 ms to reach the face");
 
 int64_t NowMs() { return esp_timer_get_time() / 1000; }
+
+// Sleep at least ms, and at least one tick. The S31 build runs FreeRTOS at
+// 100 Hz, where pdMS_TO_TICKS(5) is 0 and would only yield, so the PN532
+// wait would spin on the shared bus.
+void SleepMs(int64_t ms) {
+    TickType_t ticks = pdMS_TO_TICKS(ms);
+    vTaskDelay(ticks > 0 ? ticks : 1);
+}
 
 // ---- MPR121 registers
 constexpr uint8_t kMprTouchStatus = 0x00;
@@ -80,8 +103,12 @@ bool HeadSensors::Begin(i2c_master_bus_handle_t bus, bool allow_mpr121_0x5a,
                         ReactionCallback on_reaction, EventCallback on_event) {
     on_reaction_ = std::move(on_reaction);
     on_event_ = std::move(on_event);
-    queue_mutex_ = xSemaphoreCreateMutex();
-    if (bus == nullptr || queue_mutex_ == nullptr) {
+    // A new id every boot, so a PC holding a cursor from before a restart
+    // can tell that sequence numbers started over.
+    // 31 bits, so the PC can pass it back as an MCP integer argument.
+    log_.set_boot_id(esp_random() & 0x7FFFFFFFu);
+    log_mutex_ = xSemaphoreCreateMutex();
+    if (bus == nullptr || log_mutex_ == nullptr) {
         return false;
     }
 
@@ -124,8 +151,15 @@ bool HeadSensors::Begin(i2c_master_bus_handle_t bus, bool allow_mpr121_0x5a,
         return false;
     }
 
-    xTaskCreate([](void* self) { static_cast<HeadSensors*>(self)->Run(); }, "head_sensors",
-                4096, this, 4, nullptr);
+    if (mpr121_ != nullptr || apds_ != nullptr) {
+        xTaskCreate([](void* self) { static_cast<HeadSensors*>(self)->RunGestures(); },
+                    "head_gestures", 4096, this, 5, nullptr);
+    }
+    if (pn532_ != nullptr) {
+        // Lower priority than the gesture task: if both are ready, the pat wins.
+        xTaskCreate([](void* self) { static_cast<HeadSensors*>(self)->RunNfc(); }, "head_nfc",
+                    4096, this, 4, nullptr);
+    }
     return true;
 }
 
@@ -137,39 +171,61 @@ std::string HeadSensors::Summary() const {
     return buf;
 }
 
-std::vector<HeadEvent> HeadSensors::EventsAfter(uint32_t after_seq) {
-    std::vector<HeadEvent> out;
-    xSemaphoreTake(queue_mutex_, portMAX_DELAY);
-    for (const auto& event : queue_) {
-        if (event.seq > after_seq) {
-            out.push_back(event);
-        }
-    }
-    xSemaphoreGive(queue_mutex_);
-    return out;
+HeadEventPage HeadSensors::EventsAfter(uint32_t boot_id, uint32_t after_seq) {
+    xSemaphoreTake(log_mutex_, portMAX_DELAY);
+    HeadEventPage page = log_.After(boot_id, after_seq);
+    xSemaphoreGive(log_mutex_);
+    return page;
+}
+
+HeadTiming HeadSensors::timing() const {
+    HeadTiming t;
+    t.touch_gap_max_ms = touch_gap_max_ms_.load();
+    t.nfc_poll_max_ms = nfc_poll_max_ms_.load();
+    t.nfc_timeouts = nfc_timeouts_.load();
+    return t;
 }
 
 void HeadSensors::Queue(HeadEvent event) {
-    xSemaphoreTake(queue_mutex_, portMAX_DELAY);
-    event.seq = next_seq_++;
-    queue_.push_back(event);
-    while (queue_.size() > kMaxQueued) {
-        queue_.pop_front();
-    }
-    xSemaphoreGive(queue_mutex_);
+    // Both tasks queue events; the log numbers them under the mutex.
+    xSemaphoreTake(log_mutex_, portMAX_DELAY);
+    event.seq = log_.Add(event);
+    xSemaphoreGive(log_mutex_);
     ESP_LOGI(TAG, "event %lu: %s", (unsigned long)event.seq, event.type.c_str());
     if (on_event_) {
         on_event_(event);
     }
 }
 
-void HeadSensors::Run() {
+namespace {
+void KeepMax(std::atomic<int32_t>& slot, int64_t value64) {
+    const int32_t value = value64 > INT32_MAX ? INT32_MAX : static_cast<int32_t>(value64);
+    int32_t seen = slot.load();
+    while (value > seen && !slot.compare_exchange_weak(seen, value)) {
+    }
+}
+}  // namespace
+
+void HeadSensors::RunGestures() {
+    int64_t last_read = NowMs();
     while (true) {
         const int64_t now = NowMs();
+        KeepMax(touch_gap_max_ms_, now - last_read);
+        last_read = now;
         if (mpr121_ != nullptr) PollTouch(now);
         if (apds_ != nullptr) PollProximity(now);
-        if (pn532_ != nullptr) PollNfc(now);
-        vTaskDelay(pdMS_TO_TICKS(kTickMs));
+        SleepMs(HEAD_TOUCH_TICK_MS);
+    }
+}
+
+void HeadSensors::RunNfc() {
+    while (true) {
+        const int64_t start = NowMs();
+        PollNfc(start);
+        const int64_t took = NowMs() - start;
+        KeepMax(nfc_poll_max_ms_, took);
+        const int64_t rest = HEAD_NFC_POLL_MS - took;
+        SleepMs(rest > 5 ? rest : 5);
     }
 }
 
@@ -177,32 +233,23 @@ void HeadSensors::Run() {
 
 void HeadSensors::PollTouch(int64_t now) {
     const int mask = ReadTouchMask();
-    if (mask >= 0) {
-        const bool touching = mask != 0;
-        if (touching && !touching_) {
-            touch_start_ms_ = now;
-        } else if (!touching && touching_ && now - touch_start_ms_ <= HEAD_PAT_MAX_MS) {
-            // React on release, so a hand resting on the head is not a pat.
-            ++pending_pats_;
-            last_pat_ms_ = now;
-            if (on_reaction_) on_reaction_("pat");
-        }
-        touching_ = touching;
+    // React on release, so a hand resting on the head is not a pat.
+    if (mask >= 0 && pats_.Feed(now, mask != 0) && on_reaction_) {
+        on_reaction_("pat");
     }
-
-    if (pending_pats_ > 0 && !touching_ && now - last_pat_ms_ > HEAD_PAT_MERGE_MS) {
+    int64_t t_ms = 0;
+    if (const int count = pats_.TakeReady(now, t_ms); count > 0) {
         HeadEvent event;
         event.type = "pat";
-        event.t_ms = last_pat_ms_;
-        event.count = pending_pats_;
-        pending_pats_ = 0;
+        event.t_ms = t_ms;
+        event.count = count;
         Queue(event);
     }
 }
 
 bool HeadSensors::InitMpr121() {
     if (WriteReg(mpr121_, kMprSoftReset, 0x63) != ESP_OK) return false;
-    vTaskDelay(pdMS_TO_TICKS(2));
+    SleepMs(2);
     WriteReg(mpr121_, kMprEcr, 0x00);  // stop mode, needed for configuration
 
     uint8_t config2 = 0;
@@ -243,25 +290,14 @@ int HeadSensors::ReadTouchMask() {
 
 void HeadSensors::PollProximity(int64_t now) {
     const int proximity = ReadProximity();
-    if (proximity < 0) {
+    if (proximity < 0 || !waves_.Feed(now, proximity)) {
         return;
     }
-    if (!near_ && proximity >= HEAD_WAVE_ON) {
-        near_ = true;
-        near_start_ms_ = now;
-    } else if (near_ && proximity <= HEAD_WAVE_OFF) {
-        near_ = false;
-        const int64_t held = now - near_start_ms_;
-        // A hand that passes by is a wave. A hand or product held in front of
-        // the sensor for longer is not.
-        if (held >= HEAD_WAVE_MIN_MS && held <= HEAD_WAVE_MAX_MS) {
-            if (on_reaction_) on_reaction_("wave");
-            HeadEvent event;
-            event.type = "wave";
-            event.t_ms = now;
-            Queue(event);
-        }
-    }
+    if (on_reaction_) on_reaction_("wave");
+    HeadEvent event;
+    event.type = "wave";
+    event.t_ms = now;
+    Queue(event);
 }
 
 bool HeadSensors::InitApds9960() {
@@ -289,21 +325,14 @@ int HeadSensors::ReadProximity() {
 // ---------------------------------------------------------------- nfc_tap
 
 void HeadSensors::PollNfc(int64_t now) {
-    if (now < next_nfc_poll_ms_) {
-        return;
-    }
-    next_nfc_poll_ms_ = now + HEAD_NFC_POLL_MS;
-
     std::string uid;
     if (!Pn532ReadUid(uid)) {
         return;
     }
-    if (uid == last_uid_ && now - last_uid_ms_ < HEAD_NFC_REPEAT_MS) {
-        last_uid_ms_ = now;  // still on the reader
+    // The same tag still on the reader is not a new tap.
+    if (!nfc_repeat_.Accept(now, uid)) {
         return;
     }
-    last_uid_ = uid;
-    last_uid_ms_ = now;
     if (on_reaction_) on_reaction_("nfc_tap");
     HeadEvent event;
     event.type = "nfc_tap";
@@ -339,10 +368,10 @@ bool HeadSensors::Pn532WaitReady(int timeout_ms) {
     const int64_t deadline = NowMs() + timeout_ms;
     do {
         uint8_t status = 0;
-        if (i2c_master_receive(pn532_, &status, 1, kI2cTimeoutMs) == ESP_OK && (status & 0x01)) {
+        if (i2c_master_receive(pn532_, &status, 1, kPnI2cTimeoutMs) == ESP_OK && (status & 0x01)) {
             return true;
         }
-        vTaskDelay(pdMS_TO_TICKS(5));
+        SleepMs(5);
     } while (NowMs() < deadline);
     return false;
 }
@@ -368,21 +397,38 @@ bool HeadSensors::Pn532Command(const uint8_t* cmd, size_t len, uint8_t* response
     }
     frame[n++] = static_cast<uint8_t>(~sum + 1);
     frame[n++] = 0x00;
-    if (i2c_master_transmit(pn532_, frame, n, kI2cTimeoutMs) != ESP_OK) return false;
+    // timeout_ms covers the whole command, ACK and response together, so a
+    // poll stays inside its budget.
+    const int64_t deadline = NowMs() + timeout_ms;
+    auto remaining = [deadline]() {
+        const int64_t left = deadline - NowMs();
+        return static_cast<int>(left > 0 ? left : 0);
+    };
+    if (i2c_master_transmit(pn532_, frame, n, kPnI2cTimeoutMs) != ESP_OK) return false;
 
     // ACK: status, then 00 00 FF 00 FF 00.
     static const uint8_t kAck[] = {0x00, 0x00, 0xFF, 0x00, 0xFF, 0x00};
     uint8_t ack[7];
-    if (!Pn532WaitReady(timeout_ms) ||
-        i2c_master_receive(pn532_, ack, sizeof(ack), kI2cTimeoutMs) != ESP_OK ||
+    if (!Pn532WaitReady(remaining())) {
+        Pn532Abort();
+        nfc_timeouts_.fetch_add(1);
+        return false;
+    }
+    if (i2c_master_receive(pn532_, ack, sizeof(ack), kPnI2cTimeoutMs) != ESP_OK ||
         std::memcmp(ack + 1, kAck, sizeof(kAck)) != 0) {
         return false;
     }
 
     // Response: status, 00 00 FF LEN LCS D5 CMD+1 DATA... DCS 00.
     uint8_t buf[40] = {};
-    if (!Pn532WaitReady(timeout_ms) ||
-        i2c_master_receive(pn532_, buf, sizeof(buf), kI2cTimeoutMs) != ESP_OK) {
+    if (!Pn532WaitReady(remaining())) {
+        // Abort the command, so its late answer is not read as the answer to
+        // the next one.
+        Pn532Abort();
+        nfc_timeouts_.fetch_add(1);
+        return false;
+    }
+    if (i2c_master_receive(pn532_, buf, sizeof(buf), kPnI2cTimeoutMs) != ESP_OK) {
         return false;
     }
     if (buf[1] != 0x00 || buf[2] != 0x00 || buf[3] != 0xFF) return false;
@@ -402,12 +448,20 @@ bool HeadSensors::Pn532Command(const uint8_t* cmd, size_t len, uint8_t* response
     return true;
 }
 
+// Per the PN532 user manual, an ACK frame from the host aborts the command
+// in progress.
+void HeadSensors::Pn532Abort() {
+    static const uint8_t kAbort[] = {0x00, 0x00, 0xFF, 0x00, 0xFF, 0x00};
+    i2c_master_transmit(pn532_, kAbort, sizeof(kAbort), kPnI2cTimeoutMs);
+}
+
 bool HeadSensors::Pn532ReadUid(std::string& uid_hex) {
     // One ISO14443A target at 106 kbps.
     const uint8_t list[] = {kPnInListPassiveTarget, 0x01, 0x00};
     uint8_t response[24];
     size_t len = sizeof(response);
-    if (!Pn532Command(list, sizeof(list), response, len, 100) || len < 6 || response[0] == 0) {
+    if (!Pn532Command(list, sizeof(list), response, len, HEAD_NFC_READ_TIMEOUT_MS) || len < 6 ||
+        response[0] == 0) {
         return false;
     }
     // NbTg, Tg, SENS_RES (2), SEL_RES, NFCID length, NFCID...

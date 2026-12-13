@@ -784,11 +784,12 @@ private:
         head_sensors_ready_ = head_sensors_.Begin(
             bus, !IsV1_0(),
             [this](const std::string& type) { ReactToHead(type); },
-            [](const HeadEvent& event) {
+            [this](const HeadEvent& event) {
                 // Push the event to the PC as an MCP notification. If the link is
                 // down it is dropped here, and the PC reads it later from
                 // self.robot.get_events.
-                Application::GetInstance().SendMcpMessage(EventNotification(event));
+                Application::GetInstance().SendMcpMessage(
+                    EventNotification(event, head_sensors_.boot_id()));
             });
         if (!head_sensors_ready_) {
             ESP_LOGE(TAG, "no head sensor answered on GPIO0/GPIO1");
@@ -826,6 +827,8 @@ private:
         }
     }
 
+    static int64_t NowMs() { return esp_timer_get_time() / 1000; }
+
     static cJSON* EventToJson(const HeadEvent& event) {
         cJSON* item = cJSON_CreateObject();
         cJSON_AddNumberToObject(item, "seq", event.seq);
@@ -840,11 +843,16 @@ private:
         return item;
     }
 
-    static std::string EventNotification(const HeadEvent& event) {
+    // A live event, sent the moment it happens. Only these may answer an
+    // approval gate (#15); see firmware/README.md, "Head sensors".
+    static std::string EventNotification(const HeadEvent& event, uint32_t boot_id) {
         cJSON* root = cJSON_CreateObject();
         cJSON_AddStringToObject(root, "jsonrpc", "2.0");
         cJSON_AddStringToObject(root, "method", "notifications/robot/event");
-        cJSON_AddItemToObject(root, "params", EventToJson(event));
+        cJSON* params = EventToJson(event);
+        cJSON_AddNumberToObject(params, "boot_id", boot_id);
+        cJSON_AddBoolToObject(params, "live", true);
+        cJSON_AddItemToObject(root, "params", params);
         char* text = cJSON_PrintUnformatted(root);
         std::string payload = text != nullptr ? text : "";
         cJSON_free(text);
@@ -855,22 +863,44 @@ private:
     void InitializeHeadTools() {
         McpServer::GetInstance().AddTool(
             "self.robot.get_events",
-            "Head events since a sequence number, oldest first: pat (with count, when pats "
+            "Head event history since a cursor, oldest first: pat (with count, when pats "
             "come within half a second), wave, and nfc_tap (with the tag uid). Each has a "
-            "seq and t_ms, milliseconds since the robot booted. Pass the last seq you saw; "
-            "the robot keeps the 32 most recent events.",
-            PropertyList({Property("after_seq", kPropertyTypeInteger, 0, 0, 2147483647)}),
+            "seq, t_ms (milliseconds since the robot booted) and age_ms. Pass the boot_id "
+            "and last seq you saw (0 and 0 the first time). reset true means the robot "
+            "restarted: replace your cursor with this boot_id. missed counts events dropped "
+            "before you read them; the robot keeps the 32 most recent. History is for the "
+            "session log only: it never answers an approval.",
+            PropertyList({Property("boot_id", kPropertyTypeInteger, 0, 0, 2147483647),
+                          Property("after_seq", kPropertyTypeInteger, 0, 0, 2147483647)}),
             [this](const PropertyList& properties) -> ToolResult {
                 if (!head_sensors_ready_) {
                     return std::unexpected("no head sensor answered at boot");
                 }
+                const auto boot_id = static_cast<uint32_t>(properties["boot_id"].value<int>());
                 const auto after = static_cast<uint32_t>(properties["after_seq"].value<int>());
+                const HeadEventPage page = head_sensors_.EventsAfter(boot_id, after);
+                const int64_t now = NowMs();
                 cJSON* root = cJSON_CreateObject();
+                cJSON_AddNumberToObject(root, "boot_id", page.boot_id);
+                cJSON_AddBoolToObject(root, "reset", page.reset);
+                cJSON_AddNumberToObject(root, "missed", page.missed);
+                cJSON_AddNumberToObject(root, "oldest_seq", page.oldest_seq);
+                cJSON_AddNumberToObject(root, "last_seq", page.last_seq);
+                cJSON_AddNumberToObject(root, "now_ms", static_cast<double>(now));
                 cJSON* list = cJSON_AddArrayToObject(root, "events");
-                for (const auto& event : head_sensors_.EventsAfter(after)) {
-                    cJSON_AddItemToArray(list, EventToJson(event));
+                for (const auto& event : page.events) {
+                    cJSON* item = EventToJson(event);
+                    cJSON_AddNumberToObject(item, "age_ms", static_cast<double>(now - event.t_ms));
+                    cJSON_AddItemToArray(list, item);
                 }
                 cJSON_AddStringToObject(root, "sensors", head_sensors_.Summary().c_str());
+                const HeadTiming timing = head_sensors_.timing();
+                cJSON* t = cJSON_AddObjectToObject(root, "timing");
+                cJSON_AddNumberToObject(t, "touch_gap_max_ms",
+                                        static_cast<double>(timing.touch_gap_max_ms));
+                cJSON_AddNumberToObject(t, "nfc_poll_max_ms",
+                                        static_cast<double>(timing.nfc_poll_max_ms));
+                cJSON_AddNumberToObject(t, "nfc_timeouts", timing.nfc_timeouts);
                 return root;
             });
     }

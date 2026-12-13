@@ -5,13 +5,13 @@ CXX ?= g++
 CXXFLAGS ?= -std=c++23 -Wall -Wextra -Werror -O1 -g
 BOARD := ../boards/mosaicochan
 INCLUDES := -Istubs -I$(BOARD) -I.
-TESTS := test_servo_neck
+TESTS := test_servo_neck test_head_events test_head_gestures test_head_sensors
 
 .PHONY: all clean
 all: $(TESTS:%=build/%)
 	@for t in $^; do echo "== $$t"; ./$$t || exit 1; done
 
-build/%: %.cc $(wildcard $(BOARD)/*.h) $(wildcard stubs/*.h stubs/*/*.h) fake_scs.h test_main.h
+build/%: %.cc $(wildcard $(BOARD)/*.h $(BOARD)/*.cc) $(wildcard stubs/*.h stubs/*/*.h) fake_scs.h test_main.h
 	@mkdir -p build
 	$(CXX) $(CXXFLAGS) $(INCLUDES) $< -o $@
 

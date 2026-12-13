@@ -155,7 +155,13 @@
 #define HEAD_WAVE_OFF 25
 #define HEAD_WAVE_MIN_MS 40
 #define HEAD_WAVE_MAX_MS 1000
-#define HEAD_NFC_POLL_MS 250
+// The gesture task reads touch and proximity every HEAD_TOUCH_TICK_MS. The
+// NFC task polls on its own every HEAD_NFC_POLL_MS and gives up on a read
+// after HEAD_NFC_READ_TIMEOUT_MS. head_sensors.cc checks these against the
+// 100 ms face-reaction budget of #8 at compile time.
+#define HEAD_TOUCH_TICK_MS 20
+#define HEAD_NFC_POLL_MS 50
+#define HEAD_NFC_READ_TIMEOUT_MS 40
 #define HEAD_NFC_REPEAT_MS 2000  // the same tag again within this is ignored
 
 #endif  // MOSAICOCHAN_CONFIG_H

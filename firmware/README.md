@@ -82,7 +82,26 @@ The MPR121 touch pads, the APDS-9960 (proximity only) and the PN532 share the ri
 | `wave` | A hand passes over the proximity sensor in 40 ms to 1 s. A hand or product held there longer is ignored. | Surprised |
 | `nfc_tap` | A tag reaches the reader. The same tag again within 2 s is ignored. The event carries the tag `uid`. | Thinking |
 
-The face reacts on the sensor task as soon as the touch ends or the tag is read. Each event gets a sequence number and a timestamp in milliseconds since boot, and goes two ways: pushed to the PC as an MCP notification (`notifications/robot/event`) when the link is up, and kept in a queue of the 32 most recent events that the PC reads with `self.robot.get_events` and `after_seq`. That queue is what carries events across a disconnect.
+Two tasks share the bus. The gesture task reads touch and proximity every 20 ms; the NFC task polls the PN532 on its own every 50 ms and gives up on a read after 40 ms, aborting the command so its late answer is not mixed up with the next one. PN532 transactions are capped at 10 ms, so a slow or failing reader never holds back a pat or a wave. The face reacts as soon as a touch ends, a wave passes or a tag is read. `head_sensors.cc` checks the worst case against the 100 ms budget of #8 at compile time.
+
+Each event goes two ways:
+
+- **Live:** pushed the moment it happens as an MCP notification, `notifications/robot/event`, with `boot_id`, `seq`, `t_ms` and `live: true`. Dropped if the link is down.
+- **History:** kept in a log of the 32 most recent events that the PC reads with `self.robot.get_events`.
+
+Reconnecting and de-duplicating (#9, #10):
+
+1. The PC keeps a cursor, `boot_id` and the last `seq` it saw, and starts with `0, 0`.
+2. `get_events` returns the events after the cursor plus `boot_id`, `last_seq`, `oldest_seq`, `now_ms` and each event's `age_ms`.
+3. `reset: true` means the robot restarted (its `boot_id` changed) or the cursor is ahead of the log. Sequence numbers start over at 1, so the PC replaces its cursor.
+4. `missed` counts events dropped from the log before the PC asked, for example after more than 32 events offline. The session log records the gap instead of hiding it.
+5. The PC de-duplicates on `(boot_id, seq)`, since an event can arrive both live and from history.
+
+Only a live event that arrives while an approval gate is open answers it (#15). Events recovered from history, after a reset or a gap, go into the session log and never approve or decline anything.
+
+`get_events` also returns `timing` since boot: `touch_gap_max_ms` (longest gap between two touch reads, the worst case from a pat to the face before the reaction itself), `nfc_poll_max_ms` and `nfc_timeouts`.
+
+To measure the reaction on the bench, film the head and the screen with a phone at 240 fps and count frames from the hand leaving the pads, passing the sensor or the tag touching the reader to the face changing. Do it for a pat right after an NFC poll, a pat while a tag is held at the edge of the reader's range (slow reads and timeouts), a wave, and a tap. Each should be under 100 ms, and `timing.touch_gap_max_ms` should stay under about 40.
 
 Thresholds and timings are in `boards/mosaicochan/config.h` (`HEAD_*`). The proximity levels need tuning on the bench with the printed head.
 

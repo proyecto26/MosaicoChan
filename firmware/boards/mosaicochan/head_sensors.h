@@ -1,29 +1,37 @@
 // The head's sensors as events: pat (MPR121 touch pads), wave (APDS-9960
 // proximity) and nfc_tap (PN532).
 //
-// One task polls the three chips on the right slot's I2C bus. A reaction
+// Two tasks share the right slot's I2C bus. The gesture task reads touch and
+// proximity every HEAD_TOUCH_TICK_MS; the NFC task polls the PN532 on its own,
+// so a slow or failing NFC read never delays a pat or a wave. A reaction
 // callback runs the moment something happens, so the face and the neck answer
-// at once; the event itself goes into a numbered queue that the PC reads with
-// a device tool, and is also pushed as an MCP notification when the link is up.
-// A queue the PC reads by sequence number survives the PC being offline.
+// at once; the event itself goes into a numbered log (head_events.h) that the
+// PC reads with a device tool, and is also pushed as an MCP notification when
+// the link is up.
 #pragma once
 
 #include <driver/i2c_master.h>
 #include <freertos/FreeRTOS.h>
 #include <freertos/semphr.h>
 
+#include "config.h"
+#include "head_events.h"
+#include "head_gestures.h"
+
+#include <atomic>
 #include <cstdint>
-#include <deque>
 #include <functional>
 #include <string>
-#include <vector>
 
-struct HeadEvent {
-    uint32_t seq = 0;
-    int64_t t_ms = 0;  // milliseconds since boot (monotonic)
-    std::string type;  // "pat", "wave" or "nfc_tap"
-    int count = 1;     // pats merged into this event
-    std::string uid;   // NFC tag UID in hex, for nfc_tap
+// How long the loops took since boot, so latency can be checked on the bench.
+struct HeadTiming {
+    // Longest gap between two touch reads: the worst case from a pat ending
+    // to the face reacting, before the reaction itself.
+    int64_t touch_gap_max_ms = 0;
+    // Longest NFC poll (one InListPassiveTarget, including a timeout).
+    int64_t nfc_poll_max_ms = 0;
+    // NFC polls that hit their timeout and were aborted.
+    uint32_t nfc_timeouts = 0;
 };
 
 class HeadSensors {
@@ -40,8 +48,11 @@ public:
     bool Begin(i2c_master_bus_handle_t bus, bool allow_mpr121_0x5a, ReactionCallback on_reaction,
                EventCallback on_event);
 
-    // Events with a sequence number above after_seq, oldest first.
-    std::vector<HeadEvent> EventsAfter(uint32_t after_seq);
+    // Events after the reader's cursor (boot_id, after_seq), oldest first,
+    // with reset and missed set as head_events.h describes.
+    HeadEventPage EventsAfter(uint32_t boot_id, uint32_t after_seq);
+    uint32_t boot_id() const { return log_.boot_id(); }
+    HeadTiming timing() const;
 
     bool has_touch() const { return mpr121_ != nullptr; }
     bool has_proximity() const { return apds_ != nullptr; }
@@ -49,8 +60,6 @@ public:
     std::string Summary() const;
 
 private:
-    static constexpr size_t kMaxQueued = 32;
-    static constexpr uint32_t kTickMs = 20;
 
     i2c_master_dev_handle_t mpr121_ = nullptr;
     i2c_master_dev_handle_t apds_ = nullptr;
@@ -59,31 +68,26 @@ private:
     ReactionCallback on_reaction_;
     EventCallback on_event_;
 
-    SemaphoreHandle_t queue_mutex_ = nullptr;
-    std::deque<HeadEvent> queue_;
-    uint32_t next_seq_ = 1;
+    SemaphoreHandle_t log_mutex_ = nullptr;
+    HeadEventLog log_;
 
-    // Pat state.
-    bool touching_ = false;
-    int64_t touch_start_ms_ = 0;
-    int pending_pats_ = 0;
-    int64_t last_pat_ms_ = 0;
+    PatDetector pats_{HEAD_PAT_MAX_MS, HEAD_PAT_MERGE_MS};
+    WaveDetector waves_{HEAD_WAVE_ON, HEAD_WAVE_OFF, HEAD_WAVE_MIN_MS, HEAD_WAVE_MAX_MS};
+    NfcDebounce nfc_repeat_{HEAD_NFC_REPEAT_MS};
 
-    // Wave state.
-    bool near_ = false;
-    int64_t near_start_ms_ = 0;
-
-    // NFC state.
-    int64_t next_nfc_poll_ms_ = 0;
-    std::string last_uid_;
-    int64_t last_uid_ms_ = 0;
+    // 32-bit, so the atomics are lock-free on the RISC-V core.
+    std::atomic<int32_t> touch_gap_max_ms_{0};
+    std::atomic<int32_t> nfc_poll_max_ms_{0};
+    std::atomic<uint32_t> nfc_timeouts_{0};
 
     i2c_master_dev_handle_t AddDevice(i2c_master_bus_handle_t bus, uint8_t addr);
-    void Run();
+    void RunGestures();
+    void RunNfc();
     void PollTouch(int64_t now);
     void PollProximity(int64_t now);
     void PollNfc(int64_t now);
     void Queue(HeadEvent event);
+    void Pn532Abort();
 
     // MPR121
     bool InitMpr121();
@@ -97,4 +101,8 @@ private:
                       int timeout_ms);
     bool Pn532WaitReady(int timeout_ms);
     bool Pn532ReadUid(std::string& uid_hex);
+
+#ifdef HEAD_SENSORS_TESTING
+    friend struct HeadSensorsTest;
+#endif
 };
