@@ -41,6 +41,8 @@ After editing anything in `boards/mosaicochan/`, run `firmware/scripts/add_board
 
 CI runs this same build on every pull request that touches `firmware/` (`.github/workflows/firmware.yml`) and keeps the image as a workflow artifact for 7 days, so a bench flash can use the exact image CI built. The CI image is not signed and is not a release.
 
+CI also reports the free space in the smallest app partition (`scripts/check_image_size.py`) in the job summary, warns below 10% free, and fails if the image does not fit.
+
 ## Host tests
 
 The board logic that does not need the chip (servo state, sensor events) has tests that run on a laptop with any C++23 compiler:
