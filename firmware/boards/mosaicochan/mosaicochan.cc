@@ -647,7 +647,11 @@ private:
                 }
             },
             "servo_neck", 3072, this, 4, &neck_task_);
-        neck_->StartMove(BOOT_INIT_YAW_DEG, BOOT_INIT_PITCH_DEG, 1500);
+        if (!neck_->StartMove(BOOT_INIT_YAW_DEG, BOOT_INIT_PITCH_DEG, 1500)) {
+            // A servo that did not answer may be holding or not. Leave both
+            // where they are rather than moving one around an unknown one.
+            ESP_LOGW(TAG, "not centring the head: torque is not confirmed on both servos");
+        }
 
         reflexes_ = new NeckReflexes(neck_);
         reflexes_->Start();
@@ -663,31 +667,37 @@ private:
             "self.robot.get_head_angles",
             "Returns the head's yaw and pitch in degrees. Neutral is {yaw: 0, pitch: 0}; "
             "negative yaw is the robot's left, positive pitch looks up. yaw and pitch are the "
-            "last angles the servos acknowledged; target_* is where the current move is going; "
-            "measured_* is what the servos report now, or null if one did not answer. "
-            "stalled means a move gave up because the servo stopped acknowledging. torque is "
-            "on, off or unknown per axis.",
-            PropertyList(), [this](const PropertyList&) -> ToolResult {
+            "last angles the servos acknowledged; target_* is where the current move is going. "
+            "With measure: true it also reads the servos (two bus reads) and returns "
+            "measured_*, or null for a servo that did not answer. stalled means a move gave up "
+            "because the servo stopped acknowledging. torque is on, off or unknown per axis.",
+            PropertyList({Property("measure", kPropertyTypeBoolean, false)}),
+            [this](const PropertyList& properties) -> ToolResult {
                 if (neck_->servos_found() == 0) {
                     return std::unexpected("no head servo answered at boot; the head cannot move");
                 }
+                const bool measure = properties["measure"].value<bool>();
                 int measured_yaw = INT32_MIN;
                 int measured_pitch = INT32_MIN;
-                neck_->ReadMeasured(measured_yaw, measured_pitch);
+                if (measure) {
+                    neck_->ReadMeasured(measured_yaw, measured_pitch);
+                }
                 cJSON* root = cJSON_CreateObject();
                 cJSON_AddNumberToObject(root, "yaw", neck_->yaw_deg());
                 cJSON_AddNumberToObject(root, "pitch", neck_->pitch_deg());
                 cJSON_AddNumberToObject(root, "target_yaw", neck_->yaw_target_deg());
                 cJSON_AddNumberToObject(root, "target_pitch", neck_->pitch_target_deg());
-                if (measured_yaw != INT32_MIN) {
-                    cJSON_AddNumberToObject(root, "measured_yaw", measured_yaw);
-                } else {
-                    cJSON_AddNullToObject(root, "measured_yaw");
-                }
-                if (measured_pitch != INT32_MIN) {
-                    cJSON_AddNumberToObject(root, "measured_pitch", measured_pitch);
-                } else {
-                    cJSON_AddNullToObject(root, "measured_pitch");
+                if (measure) {
+                    if (measured_yaw != INT32_MIN) {
+                        cJSON_AddNumberToObject(root, "measured_yaw", measured_yaw);
+                    } else {
+                        cJSON_AddNullToObject(root, "measured_yaw");
+                    }
+                    if (measured_pitch != INT32_MIN) {
+                        cJSON_AddNumberToObject(root, "measured_pitch", measured_pitch);
+                    } else {
+                        cJSON_AddNullToObject(root, "measured_pitch");
+                    }
                 }
                 cJSON_AddBoolToObject(root, "moving", neck_->moving());
                 cJSON_AddBoolToObject(root, "stalled",
@@ -733,7 +743,11 @@ private:
                                             std::abs(pitch - neck_->pitch_deg()));
                 const uint32_t duration_ms =
                     std::max<uint32_t>(120, static_cast<uint32_t>(travel * 2000 / speed));
-                neck_->StartMove(yaw, pitch, duration_ms);
+                if (!neck_->StartMove(yaw, pitch, duration_ms)) {
+                    return std::unexpected(
+                        "torque is not on for both servos; turn it on with "
+                        "self.robot.set_head_torque first");
+                }
                 reflexes_->NoteCommandedMove(yaw, pitch);
                 return true;
             });

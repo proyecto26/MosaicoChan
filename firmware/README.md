@@ -67,12 +67,12 @@ Device tools, with M5Stack StackChan's names so prompts carry over:
 
 | Tool | What it does |
 | --- | --- |
-| `self.robot.get_head_angles` | Last acknowledged yaw and pitch, the move's target, what the servos measure now, whether a move stalled, and torque per axis (`on`, `off` or `unknown`) |
+| `self.robot.get_head_angles` | Last acknowledged yaw and pitch, the move's target, whether a move stalled, and torque per axis (`on`, `off` or `unknown`). With `measure: true` it also reads the servos and returns `measured_yaw` and `measured_pitch` |
 | `self.robot.set_head_angles` | Turn to `yaw` and `pitch` (leave one out to keep it) at `speed` 100 to 1000 |
 | `self.robot.set_head_torque` | Hold the head, or let it go to pose it by hand. Both servos are always tried, and an error names the one that did not answer |
 | `self.robot.set_reflexes` | Pause or resume the idle glances, breathing and speaking nods |
 
-Reflexes run on the device and need no network: small glances when idle, a slow breath, facing the person while listening, and nods while speaking. A tool call takes the head over for 5 seconds. If either servo's torque state is unknown, the head stays still (no reflexes, `set_head_angles` refuses) until `set_head_torque` succeeds on both. A move whose servo stops acknowledging gives up after 200 ms and reports `stalled` instead of claiming it arrived.
+Reflexes run on the device and need no network: small glances when idle, a slow breath, facing the person while listening, and nods while speaking. A tool call takes the head over for 5 seconds. If either servo's torque state is off or unknown, nothing moves: boot centring is skipped, the reflexes and the pat nod pause, and `set_head_angles` refuses, until `set_head_torque` succeeds on both. A move whose servo stops acknowledging gives up after 200 ms and reports `stalled` instead of claiming it arrived.
 
 ## Spike checklist (#6)
 
