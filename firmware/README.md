@@ -12,6 +12,7 @@ Why this layout, the pinout per board revision and the open hardware questions a
 | --- | --- |
 | `boards/mosaicochan/` | The MosaicoChan board. It starts as xiaozhi's `espressif/esp-mosaico` board, renamed, and each layer of the port adds to it. |
 | `scripts/fetch_xiaozhi.sh` | Fetches xiaozhi-esp32 at a pinned commit into `firmware/xiaozhi/` (ignored by git) and adds the board to it. |
+| `tests/` | Host tests for the board code, built against small ESP-IDF and FreeRTOS stubs with a fake servo bus. |
 | `scripts/add_board.py` | Copies the board into the checkout and registers it in `main/Kconfig.projbuild` and `main/CMakeLists.txt`. Safe to run again after editing the board. |
 
 There is no patch against xiaozhi. The board folder is the only thing we own, so updating xiaozhi means changing one commit in the fetch script.
@@ -67,6 +68,37 @@ After editing anything in `boards/mosaicochan/`, run `firmware/scripts/add_board
 CI runs this same build on every pull request that touches `firmware/` (`.github/workflows/firmware.yml`) and keeps the image as a workflow artifact for 7 days, so a bench flash can use the exact image CI built. The CI image is not signed and is not a release.
 
 CI also reports the free space in the smallest app partition (`scripts/check_image_size.py`) in the job summary, warns below 10% free, and fails if the image does not fit.
+
+## Host tests
+
+The board logic that does not need the chip (servo state, sensor events) has tests that run on a laptop with any C++23 compiler:
+
+```sh
+make -C firmware/tests
+```
+
+CI runs them too, in the Host tests job.
+
+## Neck (#7)
+
+Two SCS0009 servos on UART1 (TX GPIO47, RX GPIO46, 1 Mbaud): ID 1 turns the head (yaw), ID 2 tilts it (pitch). Both ship as ID 1, so connect one at a time and move the tilt servo to ID 2 first (see [docs/firmware-port.md](../docs/firmware-port.md)).
+
+Before the first run with the head mounted:
+
+1. Power the servos from their own 5 V supply, not the Mosaico.
+2. Check the voltage on the servo data line. If it is above 3.3 V, GPIO46 needs a level shifter.
+3. With torque off (`self.robot.set_head_torque` with `on: false`), pose the head straight and level and read the raw positions from the boot log (`servo N held at raw ...`). Put them in `SERVO_YAW_CENTER_POS` and `SERVO_PITCH_CENTER_POS` in `boards/mosaicochan/config.h`, and flip `SERVO_*_DIRECTION` if an axis turns the wrong way.
+
+Device tools, with M5Stack StackChan's names so prompts carry over:
+
+| Tool | What it does |
+| --- | --- |
+| `self.robot.get_head_angles` | Last acknowledged yaw and pitch, the move's target, whether a move stalled, and torque per axis (`on`, `off` or `unknown`). With `measure: true` it also reads the servos and returns `measured_yaw` and `measured_pitch` |
+| `self.robot.set_head_angles` | Turn to `yaw` and `pitch` (leave one out to keep it) at `speed` 100 to 1000 |
+| `self.robot.set_head_torque` | Hold the head, or let it go to pose it by hand. Both servos are always tried, and an error names the one that did not answer |
+| `self.robot.set_reflexes` | Pause or resume the idle glances, breathing and speaking nods |
+
+Reflexes run on the device and need no network: small glances when idle, a slow breath, facing the person while listening, and nods while speaking. A tool call takes the head over for 5 seconds. When the PC's session ends or its link drops (5 seconds without connecting, listening or speaking), the head eases back to the boot pose over 1.2 s and the reflexes resume, even if the PC turned them off, so the robot never stays frozen in a pose while offline. Torque is left as it is: a head the PC released stays released, and the robot never turns torque on by itself. If either servo's torque state is off or unknown, nothing moves: boot centring is skipped, the reflexes and the pat nod pause, and `set_head_angles` refuses, until `set_head_torque` succeeds on both. A move whose servo stops acknowledging gives up after 200 ms and reports `stalled` instead of claiming it arrived.
 
 ## Spike checklist (#6)
 
