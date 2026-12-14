@@ -569,13 +569,6 @@ private:
         // Use dedicated initialization to keep the internal pull-up enabled.
         InitializeCameraFlash();
 
-#if CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG
-        // The mosaicochan-usbdebug build keeps the USB Serial/JTAG console for
-        // logs, and it needs GPIO33, which is camera D2. Leave the camera off.
-        // The camera I2C bus stays up for the head sensors.
-        ESP_LOGW(TAG, "camera off: this build uses the USB Serial/JTAG console");
-        return;
-#endif
         // Camera D2 is GPIO33, shared with USB Serial/JTAG. This build uses
         // the UART console, and JTAG must release the pad before DVP starts.
         usb_serial_jtag_ll_disable_intr_mask(USB_SERIAL_JTAG_LL_INTR_MASK);
