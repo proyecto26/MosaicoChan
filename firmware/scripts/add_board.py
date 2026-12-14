@@ -69,6 +69,19 @@ APP_ENTRY = (
 )
 
 
+# CheckAssetsVersion runs before the activation guard. A download queued by
+# an earlier session must not contact its host when the server is unset.
+ASSETS_ANCHOR = '    std::string download_url = settings.GetString("download_url");\n'
+ASSETS_ENTRY = (
+    "#if CONFIG_BOARD_TYPE_PROYECTO26_MOSAICOCHAN\n"
+    "    if (!download_url.empty() && (!ota_ || ota_->GetCheckVersionUrl().empty())) {\n"
+    '        settings.EraseKey("download_url");\n'
+    "        download_url.clear();\n"
+    "    }\n"
+    "#endif\n"
+)
+
+
 def insert_once(path: Path, anchor: str, entry: str, after: bool) -> None:
     text = path.read_text(encoding="utf-8")
     if entry in text:
@@ -95,6 +108,7 @@ def main() -> None:
     insert_once(main_dir / "Kconfig.projbuild", KCONFIG_ANCHOR, KCONFIG_ENTRY, after=True)
     insert_once(main_dir / "CMakeLists.txt", CMAKE_ANCHOR, CMAKE_ENTRY, after=False)
     insert_once(main_dir / "application.cc", APP_ANCHOR, APP_ENTRY, after=False)
+    insert_once(main_dir / "application.cc", ASSETS_ANCHOR, ASSETS_ENTRY, after=True)
     print(f"Added {BOARD_DIR} as CONFIG_{SYMBOL}")
 
 

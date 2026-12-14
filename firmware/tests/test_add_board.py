@@ -22,7 +22,7 @@ class BoardOverlayTest(unittest.TestCase):
             cmake = main / "CMakeLists.txt"
             config.write_text(add_board.KCONFIG_ANCHOR)
             cmake.write_text(add_board.CMAKE_ANCHOR)
-            (main / "application.cc").write_text(add_board.APP_ANCHOR)
+            (main / "application.cc").write_text(ACTIVATION_TASK)
             source = root / "source"
             source.mkdir()
             board = source / "board.cc"
@@ -60,6 +60,14 @@ ACTIVATION_TASK = (
     + "\n"
     "    // Initialize the protocol\n"
     "    InitializeProtocol();\n"
+    "}\n"
+    "void Application::CheckAssetsVersion() {\n"
+    '    std::string download_url = settings.GetString("download_url");\n'
+    "    if (!download_url.empty()) {\n"
+    "        assets.Download(download_url, callback);\n"
+    "    }\n"
+    "    assets.Apply();\n"
+    "}\n"
 )
 
 
@@ -86,6 +94,19 @@ class NoServerTest(unittest.TestCase):
             lines = [line for line in build["sdkconfig_append"] if line.startswith("CONFIG_OTA_URL=")]
             self.assertEqual(lines, ['CONFIG_OTA_URL=""'], build["name"])
 
+    def test_console_stays_on_uart0(self):
+        # USB Serial/JTAG shares GPIO33 with camera D2 and does not reach the
+        # Type-C port, so no build may route the console, primary or
+        # secondary, to it. The secondary console is a Kconfig choice, so it
+        # must be set to NONE; "SECONDARY_USB_SERIAL_JTAG=n" is ignored.
+        builds = json.loads((BOARD_DIR / "config.json").read_text())["builds"]
+        for build in builds:
+            lines = build["sdkconfig_append"]
+            self.assertIn("CONFIG_ESP_CONSOLE_UART_DEFAULT=y", lines, build["name"])
+            self.assertIn("CONFIG_ESP_CONSOLE_SECONDARY_NONE=y", lines, build["name"])
+            self.assertIn("CONFIG_USJ_ENABLE_USB_SERIAL_JTAG=n", lines, build["name"])
+            self.assertFalse([l for l in lines if "SERIAL_JTAG=y" in l], build["name"])
+
     def test_empty_url_skips_version_check_and_protocol(self):
         text = self.run_add_board(ACTIVATION_TASK)
         self.assertEqual(text.count(add_board.APP_ENTRY), 1)
@@ -103,6 +124,17 @@ class NoServerTest(unittest.TestCase):
         self.assertIn(add_board.APP_ANCHOR, text)
         # Other boards build the upstream code.
         self.assertTrue(text[text.index("#if"):].startswith("#if CONFIG_BOARD_TYPE_PROYECTO26_MOSAICOCHAN"))
+
+    def test_offline_skips_pending_download_but_applies_local_assets(self):
+        text = self.run_add_board(ACTIVATION_TASK)
+        assets = text.split("void Application::CheckAssetsVersion()", 1)[1]
+        self.assertEqual(assets.count("download_url.clear();"), 1)
+        guard = assets.index("#if CONFIG_BOARD_TYPE_PROYECTO26_MOSAICOCHAN")
+        server = assets.index("ota_->GetCheckVersionUrl().empty()", guard)
+        clear = assets.index("download_url.clear();", server)
+        end = assets.index("#endif", clear)
+        self.assertLess(end, assets.index("if (!download_url.empty())"))
+        self.assertLess(assets.index("assets.Download("), assets.index("assets.Apply();"))
 
     def test_missing_anchor_fails_loudly(self):
         with self.assertRaises(SystemExit):
