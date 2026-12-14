@@ -14,6 +14,7 @@
 #include "esp_lcd_co5300.h"
 #include "esp_lcd_touch_cst9220.h"
 #include "esp_video.h"
+#include "head_sensors.h"
 #include "i2c_bus.h"
 #include "led/gpio_led.h"
 #include "lvgl_theme.h"
@@ -222,6 +223,8 @@ private:
     ServoNeck* neck_ = nullptr;
     NeckReflexes* reflexes_ = nullptr;
     TaskHandle_t neck_task_ = nullptr;
+    HeadSensors head_sensors_;
+    bool head_sensors_ready_ = false;
 
     bool IsV1_0() const { return variant_ == BoardVariant::kV1_0; }
 
@@ -802,6 +805,172 @@ private:
             });
     }
 
+    // ---------------------------------------------------------------- MosaicoChan head sensors
+
+    void InitializeHeadSensors() {
+        // The sensors sit on GPIO0/GPIO1. On v1.1/v1.2 that is the bus the camera
+        // code opened as I2C_NUM_1; on v1.0 it is the mainboard bus, where the
+        // touch screen already holds 0x5A.
+        i2c_master_bus_handle_t bus = IsV1_0() ? i2c_bus_ : camera_i2c_bus_;
+        head_sensors_ready_ = head_sensors_.Begin(
+            bus, !IsV1_0(), !IsV1_0() || HEAD_NFC_ON_V1_0,
+            [this](const std::string& type) { ReactToHead(type); },
+            [this](const HeadEvent& event) {
+                // Push the event to the PC as an MCP notification. If the link is
+                // down it is dropped here, and the PC reads it later from
+                // self.robot.get_events.
+                Application::GetInstance().SendMcpMessage(
+                    EventNotification(event, head_sensors_.boot_id()));
+            });
+        if (!head_sensors_ready_) {
+            ESP_LOGE(TAG, "no head sensor answered on GPIO0/GPIO1");
+            Application::GetInstance().Schedule([this]() {
+                if (display_ != nullptr) {
+                    display_->ShowNotification("Head sensors not found", 10000);
+                }
+            });
+        } else if (!head_sensors_.has_touch() || !head_sensors_.has_proximity() ||
+                   (head_sensors_.nfc_enabled() && !head_sensors_.has_nfc())) {
+            const std::string summary = head_sensors_.Summary();
+            ESP_LOGW(TAG, "some head sensors are missing: %s", summary.c_str());
+        }
+        InitializeHeadTools();
+    }
+
+    // The face answers at once; the head nods to a pat, as StackChan's HeadPetModifier does.
+    void ReactToHead(const std::string& type) {
+        if (display_ != nullptr) {
+            if (type == "pat") {
+                display_->SetEmotion("happy");
+            } else if (type == "wave") {
+                display_->SetEmotion("surprised");
+            } else if (type == "nfc_tap") {
+                display_->SetEmotion("thinking");
+            }
+        }
+        if (type == "pat" && neck_ != nullptr && neck_->torque_on() && reflexes_ != nullptr &&
+            reflexes_->enabled()) {
+            const int yaw = neck_->yaw_deg();
+            const int pitch = std::max(SAFE_PITCH_MIN, neck_->pitch_deg() - 6);
+            neck_->StartMove(yaw, pitch, 150);
+            // The breath brings the head back up from here.
+            reflexes_->NoteCommandedMove(yaw, neck_->pitch_deg());
+        }
+    }
+
+    static int64_t NowMs() { return esp_timer_get_time() / 1000; }
+
+    static cJSON* EventToJson(const HeadEvent& event) {
+        cJSON* item = cJSON_CreateObject();
+        cJSON_AddNumberToObject(item, "seq", event.seq);
+        cJSON_AddStringToObject(item, "type", event.type.c_str());
+        cJSON_AddNumberToObject(item, "t_ms", static_cast<double>(event.t_ms));
+        cJSON_AddNumberToObject(item, "started_ms", static_cast<double>(event.started_ms));
+        if (event.type == "pat") {
+            cJSON_AddNumberToObject(item, "count", event.count);
+        }
+        if (!event.uid.empty()) {
+            cJSON_AddStringToObject(item, "uid", event.uid.c_str());
+        }
+        return item;
+    }
+
+    // A live event, sent the moment it happens. Only a live event whose
+    // started_ms is after the prompt can answer an approval gate (#15); see
+    // AnswersGate in head_events.h and firmware/README.md, "Head sensors".
+    static std::string EventNotification(const HeadEvent& event, uint32_t boot_id) {
+        cJSON* root = cJSON_CreateObject();
+        cJSON_AddStringToObject(root, "jsonrpc", "2.0");
+        cJSON_AddStringToObject(root, "method", "notifications/robot/event");
+        cJSON* params = EventToJson(event);
+        cJSON_AddNumberToObject(params, "boot_id", boot_id);
+        cJSON_AddBoolToObject(params, "live", true);
+        cJSON_AddItemToObject(root, "params", params);
+        char* text = cJSON_PrintUnformatted(root);
+        std::string payload = text != nullptr ? text : "";
+        cJSON_free(text);
+        cJSON_Delete(root);
+        return payload;
+    }
+
+    void InitializeHeadTools() {
+        McpServer::GetInstance().AddTool(
+            "self.robot.get_events",
+            "Head event history since a cursor, oldest first: pat (with count, when pats "
+            "come within half a second), wave, and nfc_tap (with the tag uid). Each has a "
+            "seq, t_ms (milliseconds since the robot booted) and age_ms. Pass the boot_id "
+            "and last seq you saw (0 and 0 the first time). reset true means the robot "
+            "restarted: replace your cursor with this boot_id. missed counts events dropped "
+            "before you read them; the robot keeps the 32 most recent. History is for the "
+            "session log only: it never answers an approval.",
+            PropertyList({Property("boot_id", kPropertyTypeInteger, 0, 0, 2147483647),
+                          Property("after_seq", kPropertyTypeInteger, 0, 0, 2147483647)}),
+            [this](const PropertyList& properties) -> ToolResult {
+                if (!head_sensors_ready_) {
+                    return std::unexpected("no head sensor answered at boot");
+                }
+                const auto boot_id = static_cast<uint32_t>(properties["boot_id"].value<int>());
+                const auto after = static_cast<uint32_t>(properties["after_seq"].value<int>());
+                const HeadEventPage page = head_sensors_.EventsAfter(boot_id, after);
+                const int64_t now = NowMs();
+                cJSON* root = cJSON_CreateObject();
+                cJSON_AddNumberToObject(root, "boot_id", page.boot_id);
+                cJSON_AddBoolToObject(root, "reset", page.reset);
+                cJSON_AddNumberToObject(root, "missed", page.missed);
+                cJSON_AddNumberToObject(root, "oldest_seq", page.oldest_seq);
+                cJSON_AddNumberToObject(root, "last_seq", page.last_seq);
+                cJSON_AddNumberToObject(root, "now_ms", static_cast<double>(now));
+                cJSON* list = cJSON_AddArrayToObject(root, "events");
+                for (const auto& event : page.events) {
+                    cJSON* item = EventToJson(event);
+                    cJSON_AddNumberToObject(item, "age_ms", static_cast<double>(now - event.t_ms));
+                    cJSON_AddItemToArray(list, item);
+                }
+                cJSON_AddStringToObject(root, "sensors", head_sensors_.Summary().c_str());
+                const HeadTiming timing = head_sensors_.timing();
+                cJSON* t = cJSON_AddObjectToObject(root, "timing");
+                cJSON_AddNumberToObject(t, "touch_gap_max_ms",
+                                        static_cast<double>(timing.touch_gap_max_ms));
+                cJSON_AddNumberToObject(t, "nfc_poll_max_ms",
+                                        static_cast<double>(timing.nfc_poll_max_ms));
+                cJSON_AddNumberToObject(t, "nfc_timeouts", timing.nfc_timeouts);
+                return root;
+            });
+
+        // Approval gates (#15): the PC shows the question with this tool and
+        // gets the robot's own clock back in the same call, so prompt_ms and
+        // the events' started_ms come from one clock. See AnswersGate in
+        // head_events.h and firmware/README.md, "Head sensors".
+        McpServer::GetInstance().AddTool(
+            "self.robot.show_prompt",
+            "Show an approval question on the robot's screen and open a gate for one action. "
+            "Returns gate_id (yours, echoed back), boot_id and prompt_ms, the robot's clock "
+            "when the question went on screen. Only a live pat or wave event from the same "
+            "boot_id with started_ms greater than prompt_ms may answer this gate; close it on "
+            "the first such event.",
+            PropertyList({Property("text", kPropertyTypeString).SetMaxLength(200),
+                          Property("gate_id", kPropertyTypeInteger, 1, 2147483647)}),
+            [this](const PropertyList& properties) -> ToolResult {
+                if (!head_sensors_ready_ ||
+                    (!head_sensors_.has_touch() && !head_sensors_.has_proximity())) {
+                    return std::unexpected("no touch or proximity sensor to answer a prompt");
+                }
+                if (display_ == nullptr) {
+                    return std::unexpected("no display to show the prompt on");
+                }
+                const std::string text = properties["text"].value<std::string>();
+                display_->SetChatMessage("system", text.c_str());
+                // Read after the text is handed to the display, so a gesture
+                // begun before this call returns never counts as an answer.
+                const int64_t prompt_ms = NowMs();
+                cJSON* root = cJSON_CreateObject();
+                cJSON_AddNumberToObject(root, "gate_id", properties["gate_id"].value<int>());
+                cJSON_AddNumberToObject(root, "boot_id", head_sensors_.boot_id());
+                cJSON_AddNumberToObject(root, "prompt_ms", static_cast<double>(prompt_ms));
+                return root;
+            });
+    }
+
 public:
     MosaicoChanBoard() : ai_button_(AI_BUTTON_GPIO) {
         InitializePower();
@@ -813,6 +982,7 @@ public:
         InitializeCamera();
         InitializeTools();
         InitializeServoNeck();
+        InitializeHeadSensors();
     }
 
     AudioCodec* GetAudioCodec() override {
