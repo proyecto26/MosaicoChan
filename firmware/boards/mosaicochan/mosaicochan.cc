@@ -18,6 +18,7 @@
 #include "led/gpio_led.h"
 #include "lvgl_theme.h"
 #include "mcp_server.h"
+#include "ota.h"
 #include "settings.h"
 #include "wifi_board.h"
 
@@ -307,7 +308,11 @@ private:
     void InitializeButtons() {
         ai_button_.OnClick([this]() {
             auto& app = Application::GetInstance();
-            if (app.GetDeviceState() == kDeviceStateStarting) {
+            const auto state = app.GetDeviceState();
+            // With no server set the robot stays offline, so the button opens the
+            // setup portal, where the server address is entered.
+            if (state == kDeviceStateStarting ||
+                (state == kDeviceStateIdle && Ota().GetCheckVersionUrl().empty())) {
                 EnterWifiConfigMode();
                 return;
             }
