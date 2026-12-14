@@ -34,17 +34,23 @@ cd firmware/xiaozhi
 python3 scripts/build.py proyecto26/mosaicochan --name mosaicochan
 ```
 
-The firmware image ends up in `firmware/xiaozhi/build/`. Flash it with `idf.py -p <port> flash monitor` from the same folder.
+The firmware image ends up in `firmware/xiaozhi/build/`. Flash it over the Type-C port from the same folder. The Type-C port is the ESP32-S31's USB 2.0 OTG, and this firmware does not run a USB console on it, so the board only shows up on the computer in ROM download mode. Hold BOOT while you power the board on, then:
+
+```bash
+idf.py -p <port> flash
+```
+
+On macOS the port looks like `/dev/cu.usbmodem*`. After flashing, power cycle the board (or press reset) to run the new firmware. The board then leaves the USB list on the computer. That is expected.
 
 ### Logs
 
-The `mosaicochan` build sends its console to UART0 and turns USB Serial/JTAG off, because camera D2 is GPIO33, which USB Serial/JTAG also uses. After a reset the USB console does not come back. Read the logs with a USB to UART adapter on UART0, or build the debug variant:
+The console is on UART0 only (TX GPIO58, RX GPIO59, 115200 baud). USB Serial/JTAG and its secondary console are off, because camera D2 is GPIO33, which USB Serial/JTAG also uses, and on ESP-Mosaico USB Serial/JTAG only reaches the left module header, not the Type-C port.
+
+Read the logs with a 3.3 V USB to UART adapter on the GND, TX and RX test points on the back of the BaseBoard (or the right module header: pin 13 RX0, pin 15 TX0 and pin 20 GND in the ESP-Mosaico v1.0 user guide). Cross the lines: adapter TX to board RX, adapter RX to board TX. Then:
 
 ```bash
-python3 scripts/build.py proyecto26/mosaicochan --name mosaicochan-usbdebug
+idf.py -p <adapter port> monitor
 ```
-
-It keeps the console on USB Serial/JTAG and leaves the camera off; everything else, the head sensors included, is the same. Use it on the bench only, not for the demo.
 
 ### Server
 

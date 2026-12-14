@@ -94,6 +94,19 @@ class NoServerTest(unittest.TestCase):
             lines = [line for line in build["sdkconfig_append"] if line.startswith("CONFIG_OTA_URL=")]
             self.assertEqual(lines, ['CONFIG_OTA_URL=""'], build["name"])
 
+    def test_console_stays_on_uart0(self):
+        # USB Serial/JTAG shares GPIO33 with camera D2 and does not reach the
+        # Type-C port, so no build may route the console, primary or
+        # secondary, to it. The secondary console is a Kconfig choice, so it
+        # must be set to NONE; "SECONDARY_USB_SERIAL_JTAG=n" is ignored.
+        builds = json.loads((BOARD_DIR / "config.json").read_text())["builds"]
+        for build in builds:
+            lines = build["sdkconfig_append"]
+            self.assertIn("CONFIG_ESP_CONSOLE_UART_DEFAULT=y", lines, build["name"])
+            self.assertIn("CONFIG_ESP_CONSOLE_SECONDARY_NONE=y", lines, build["name"])
+            self.assertIn("CONFIG_USJ_ENABLE_USB_SERIAL_JTAG=n", lines, build["name"])
+            self.assertFalse([l for l in lines if "SERIAL_JTAG=y" in l], build["name"])
+
     def test_empty_url_skips_version_check_and_protocol(self):
         text = self.run_add_board(ACTIVATION_TASK)
         self.assertEqual(text.count(add_board.APP_ENTRY), 1)
