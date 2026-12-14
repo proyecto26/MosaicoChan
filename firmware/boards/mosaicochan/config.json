@@ -8,6 +8,7 @@
             "name": "mosaicochan",
             "idf_version": ">=6.1",
             "sdkconfig_append": [
+                "CONFIG_OTA_URL=\"\"",
                 "CONFIG_SPIRAM_SPEED_250M=y",
                 "CONFIG_ESP_CONSOLE_UART_DEFAULT=y",
                 "CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=n",
@@ -28,6 +29,7 @@
             "name": "mosaicochan-usbdebug",
             "idf_version": ">=6.1",
             "sdkconfig_append": [
+                "CONFIG_OTA_URL=\"\"",
                 "CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y",
                 "CONFIG_USJ_ENABLE_USB_SERIAL_JTAG=y",
                 "CONFIG_SPIRAM_SPEED_250M=y",

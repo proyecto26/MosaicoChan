@@ -49,7 +49,13 @@ It keeps the console on USB Serial/JTAG and leaves the camera off; everything el
 
 ### Server
 
-The board does not set `CONFIG_OTA_URL`, so a build checks for updates and its voice server at xiaozhi's public default. Nothing in this repo points at a developer's own PC. To use your own server, open the setup portal the robot shows on first boot (the Wi-Fi setup network) and enter its address in the custom OTA URL field. It is saved on the robot (NVS) and used from the first connection. For a local build, a `CONFIG_OTA_URL` line in an `sdkconfig` you do not commit works too.
+The board ships with no server. `config.json` sets `CONFIG_OTA_URL=""`, so a build never contacts xiaozhi's public server, a developer's PC or any other host by default.
+
+With no server set, the robot stays offline: it joins Wi-Fi, skips the update and activation check, starts no voice protocol (even if an earlier firmware left MQTT or WebSocket settings in NVS), and shows "Offline" and "No server set" on screen. Blinking, breathing and turning to touch keep working. The log line is `No server set: staying offline. Set one in the setup portal.` This start is added to xiaozhi's `main/application.cc` by `scripts/add_board.py` and applies to this board only.
+
+To use your own server, open the setup portal and enter its address in the custom OTA URL field. The robot offers the portal on first boot, and while it is offline a press of the button opens it again. The address is saved on the robot (NVS) and used from the next start. For a local build, a `CONFIG_OTA_URL` line in an `sdkconfig` you do not commit works too.
+
+Once a server is set, the robot sends it the update check (MAC address, a random client id, firmware version and chip details) and talks only to the voice server it returns. The web search tools stay off unless someone saves an API key for them.
 
 After editing anything in `boards/mosaicochan/`, run `firmware/scripts/add_board.py firmware/xiaozhi` (or the fetch script again) before rebuilding.
 
@@ -135,6 +141,7 @@ What a bench run on the Mosaico has to show before the servo and sensor layers b
 
 - [ ] The build finishes for `esp32s31` with the pinned ESP-IDF and xiaozhi commits.
 - [ ] Boot log prints `ESP-Mosaico v1.x detected` and the board revision matches the sticker.
-- [ ] The 480x480 face draws, touch responds, and the speaker and microphone work in a voice turn.
+- [ ] With no server set, the log shows `No server set: staying offline`, the screen shows Offline, no outside host is contacted, and a button press opens the setup portal.
+- [ ] The 480x480 face draws, touch responds, and the speaker and microphone work in a voice turn (with your own server set in the portal).
 - [ ] Wake word fires (ESP-SR on the S31).
 - [ ] Peak free internal RAM and PSRAM noted from the log, as the budget for the servo and sensor tasks.
