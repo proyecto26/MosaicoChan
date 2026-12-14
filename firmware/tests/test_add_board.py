@@ -22,7 +22,7 @@ class BoardOverlayTest(unittest.TestCase):
             cmake = main / "CMakeLists.txt"
             config.write_text(add_board.KCONFIG_ANCHOR)
             cmake.write_text(add_board.CMAKE_ANCHOR)
-            (main / "application.cc").write_text(add_board.APP_ANCHOR)
+            (main / "application.cc").write_text(ACTIVATION_TASK)
             source = root / "source"
             source.mkdir()
             board = source / "board.cc"
@@ -60,6 +60,14 @@ ACTIVATION_TASK = (
     + "\n"
     "    // Initialize the protocol\n"
     "    InitializeProtocol();\n"
+    "}\n"
+    "void Application::CheckAssetsVersion() {\n"
+    '    std::string download_url = settings.GetString("download_url");\n'
+    "    if (!download_url.empty()) {\n"
+    "        assets.Download(download_url, callback);\n"
+    "    }\n"
+    "    assets.Apply();\n"
+    "}\n"
 )
 
 
@@ -103,6 +111,17 @@ class NoServerTest(unittest.TestCase):
         self.assertIn(add_board.APP_ANCHOR, text)
         # Other boards build the upstream code.
         self.assertTrue(text[text.index("#if"):].startswith("#if CONFIG_BOARD_TYPE_PROYECTO26_MOSAICOCHAN"))
+
+    def test_offline_skips_pending_download_but_applies_local_assets(self):
+        text = self.run_add_board(ACTIVATION_TASK)
+        assets = text.split("void Application::CheckAssetsVersion()", 1)[1]
+        self.assertEqual(assets.count("download_url.clear();"), 1)
+        guard = assets.index("#if CONFIG_BOARD_TYPE_PROYECTO26_MOSAICOCHAN")
+        server = assets.index("ota_->GetCheckVersionUrl().empty()", guard)
+        clear = assets.index("download_url.clear();", server)
+        end = assets.index("#endif", clear)
+        self.assertLess(end, assets.index("if (!download_url.empty())"))
+        self.assertLess(assets.index("assets.Download("), assets.index("assets.Apply();"))
 
     def test_missing_anchor_fails_loudly(self):
         with self.assertRaises(SystemExit):
