@@ -171,6 +171,17 @@ class MosaicoDisplay : public SpiLcdDisplay {
 public:
     using SpiLcdDisplay::SpiLcdDisplay;
 
+    void ShowMissingServos() {
+        // Wi-Fi notifications and the final status share the top bar. Keep the
+        // boot warning below it so both remain readable while the board connects.
+        DisplayLockGuard lock(this);
+        if (!lock || top_bar_ == nullptr) return;
+        auto* warning = lv_label_create(lv_obj_get_screen(top_bar_));
+        lv_label_set_text(warning, "Head servos not found");
+        lv_obj_align(warning, LV_ALIGN_TOP_MID, 0, DISPLAY_HEIGHT / 6);
+        lv_obj_delete_delayed(warning, 10000);
+    }
+
     void SetupUI() override {
         SpiLcdDisplay::SetupUI();
 
@@ -639,7 +650,7 @@ private:
                      (int)SERVO_RX_PIN);
             Application::GetInstance().Schedule([this]() {
                 if (display_ != nullptr) {
-                    display_->ShowNotification("Head servos not found", 10000);
+                    display_->ShowMissingServos();
                 }
             });
         }
