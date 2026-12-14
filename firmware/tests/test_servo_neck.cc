@@ -50,6 +50,44 @@ TEST(boot_with_silent_yaw_leaves_its_torque_unknown) {
     CHECK(!neck.torque_on());
 }
 
+TEST(no_servos_at_boot_rejects_centring_and_motion) {
+    fake_now_us() = 0;
+    Neck neck;
+    auto& bus = neck.bus_for_test();
+    bus.read_fails[SERVO_YAW_ID] = bus.read_fails[SERVO_PITCH_ID] = true;
+    CHECK(neck.Begin());
+    CHECK_EQ(neck.servos_found(), 0);
+    CHECK(neck.yaw_torque() == Torque::kUnknown);
+    CHECK(neck.pitch_torque() == Torque::kUnknown);
+    CHECK(!neck.StartMove(BOOT_INIT_YAW_DEG, BOOT_INIT_PITCH_DEG, 1500));
+    CHECK(!neck.StartMove(30, 10, 200));
+    fake_advance_ms(1500);
+    neck.Tick();
+    CHECK(bus.writes.empty());
+    CHECK(!neck.moving());
+}
+
+TEST(readable_position_without_hold_ack_does_not_unlock_motion) {
+    for (int id : {SERVO_YAW_ID, SERVO_PITCH_ID}) {
+        fake_now_us() = 0;
+        Neck neck;
+        auto& bus = neck.bus_for_test();
+        bus.position[SERVO_PITCH_ID] = 576;
+        bus.write_fails[id] = true;
+        CHECK(neck.Begin());
+        CHECK_EQ(neck.servos_found(), 2);
+        CHECK_EQ(neck.yaw_torque(), id == SERVO_YAW_ID ? Torque::kUnknown : Torque::kOn);
+        CHECK_EQ(neck.pitch_torque(), id == SERVO_PITCH_ID ? Torque::kUnknown : Torque::kOn);
+        CHECK_EQ(neck.pitch_deg(), 20);
+        bus.writes.clear();
+        CHECK(!neck.StartMove(BOOT_INIT_YAW_DEG, BOOT_INIT_PITCH_DEG, 1500));
+        fake_advance_ms(1500);
+        neck.Tick();
+        CHECK(bus.writes.empty());
+        CHECK(!neck.moving());
+    }
+}
+
 TEST(torque_off_yaw_fails_still_releases_pitch) {
     Rig rig;
     rig.bus().torque_fails[SERVO_YAW_ID] = true;

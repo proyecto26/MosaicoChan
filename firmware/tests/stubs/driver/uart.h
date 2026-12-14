@@ -2,6 +2,8 @@
 #pragma once
 #include "freertos/FreeRTOS.h"
 #include <cstddef>
+#include <cstring>
+#include <vector>
 typedef int uart_port_t; typedef int esp_err_t;
 #define ESP_OK 0
 #define UART_NUM_1 1
@@ -14,5 +16,12 @@ inline esp_err_t uart_driver_install(uart_port_t,int,int,int,void*,int){return 0
 inline esp_err_t uart_flush_input(uart_port_t){return 0;}
 inline int uart_write_bytes(uart_port_t,const char*,size_t n){return (int)n;}
 inline esp_err_t uart_wait_tx_done(uart_port_t,TickType_t){return 0;}
-inline int uart_read_bytes(uart_port_t,void*,uint32_t,TickType_t){return 0;}
+// Supply complete wire replies to the real driver, including the status byte.
+inline std::vector<uint8_t> uart_rx;
+inline int uart_read_bytes(uart_port_t, void* out, uint32_t n, TickType_t) {
+    if (uart_rx.size() < n) return 0;
+    std::memcpy(out, uart_rx.data(), n);
+    uart_rx.erase(uart_rx.begin(), uart_rx.begin() + n);
+    return static_cast<int>(n);
+}
 #define ESP_ERROR_CHECK(x) (void)(x)

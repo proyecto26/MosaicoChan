@@ -106,7 +106,7 @@ int FeetechScs::write_reg(uint8_t id, uint8_t addr, const uint8_t* data, uint8_t
     // 0xFF 0xFF ID LEN INST ADDR PARAMS... CHK
     // LEN = (ADDR + PARAMS + CHK + INST) -> = n + 3
     uint8_t buf[16];
-    if (n + 7 > sizeof(buf)) return -1;  // safety bound — we never write more than 6 params
+    if (static_cast<size_t>(n) + 7 > sizeof(buf)) return -1;  // safety bound — we never write more than 6 params
 
     buf[0] = 0xFF;
     buf[1] = 0xFF;
@@ -139,7 +139,7 @@ int FeetechScs::write_reg(uint8_t id, uint8_t addr, const uint8_t* data, uint8_t
     if (reply[2] != id)                             return -1;
     if (reply[3] != 2)                              return -1;
     uint8_t exp_chk = static_cast<uint8_t>(~(reply[2] + reply[3] + reply[4]) & 0xFF);
-    if (reply[5] != exp_chk)                        return -1;
+    if (reply[5] != exp_chk || reply[4] != 0)       return -1;  // CHK and ERR
     return 0;
 }
 
@@ -178,7 +178,7 @@ int FeetechScs::read_reg(uint8_t id, uint8_t addr, uint8_t n, uint8_t* out)
     uint32_t sum = reply[2] + reply[3] + reply[4];
     for (uint8_t i = 0; i < n; i++) sum += reply[5 + i];
     uint8_t exp_chk = static_cast<uint8_t>(~sum & 0xFF);
-    if (reply[reply_len - 1] != exp_chk)                  return -1;
+    if (reply[reply_len - 1] != exp_chk || reply[4] != 0) return -1;  // CHK and ERR
 
     std::memcpy(out, &reply[5], n);
     return 0;

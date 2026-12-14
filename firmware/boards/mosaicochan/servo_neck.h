@@ -122,12 +122,12 @@ public:
         // across its own power cycle, so on boot the head can drop or snap into an end stop
         // (upstream StackChan issues 121 and 123). Reading the current position and immediately writing it back with
         // time=0 pins it. Pitch first, because pitch is the axis with a stop to snap into.
-        bool pitch_found = HoldCurrent(SERVO_PITCH_ID, pitch_, &ServoNeckT::PitchDegToPos, true);
-        bool yaw_found = HoldCurrent(SERVO_YAW_ID, yaw_, &ServoNeckT::YawDegToPos, false);
-        servos_found_ = (pitch_found ? 1 : 0) + (yaw_found ? 1 : 0);
-        // A servo that did not answer may be holding or not; we cannot tell.
-        yaw_torque_ = yaw_found ? Torque::kOn : Torque::kUnknown;
-        pitch_torque_ = pitch_found ? Torque::kOn : Torque::kUnknown;
+        const auto pitch = HoldCurrent(SERVO_PITCH_ID, pitch_, &ServoNeckT::PitchDegToPos, true);
+        const auto yaw = HoldCurrent(SERVO_YAW_ID, yaw_, &ServoNeckT::YawDegToPos, false);
+        // A position reply identifies a servo, but cannot confirm a subsequent hold.
+        servos_found_ = static_cast<int>(pitch.found) + static_cast<int>(yaw.found);
+        yaw_torque_ = yaw.held ? Torque::kOn : Torque::kUnknown;
+        pitch_torque_ = pitch.held ? Torque::kOn : Torque::kUnknown;
         return true;
     }
 
@@ -376,8 +376,13 @@ private:
         next_deg = axis.start_deg + static_cast<int>(lroundf(delta * eased));
     }
 
+    struct HoldResult {
+        bool found;
+        bool held;
+    };
+
     // Read where an axis actually is and immediately command it to stay there.
-    bool HoldCurrent(uint8_t id, Axis& axis, int (*to_pos)(int), bool clamp_pitch) {
+    HoldResult HoldCurrent(uint8_t id, Axis& axis, int (*to_pos)(int), bool clamp_pitch) {
         int pos = -1;
         for (int i = 0; i < BOOT_READPOS_MAX_ATTEMPTS; ++i) {
             xSemaphoreTake(bus_mutex_, portMAX_DELAY);
@@ -391,7 +396,7 @@ private:
         }
         if (pos < 0) {
             ESP_LOGW(TAG_NECK, "servo %u did not report its position; not holding it", id);
-            return false;
+            return {false, false};
         }
         // Convert back to degrees using the same scale the write path uses.
         int deg = clamp_pitch
@@ -401,15 +406,17 @@ private:
                     SAFE_YAW_MIN, SAFE_YAW_MAX);
         xSemaphoreTake(bus_mutex_, portMAX_DELAY);
         // time=0: hold it exactly here, right now.
-        if (bus_.WritePos(id, to_pos(deg), 0, 0) != 0) {
-            ESP_LOGW(TAG_NECK, "servo %u did not acknowledge the hold", id);
-        }
+        const bool held = bus_.WritePos(id, to_pos(deg), 0, 0) == 0;
         xSemaphoreGive(bus_mutex_);
         axis.current_deg = deg;
         axis.target_deg = deg;
         axis.moving = false;
-        ESP_LOGI(TAG_NECK, "servo %u held at raw %d (%d deg)", id, pos, deg);
-        return true;
+        if (held) {
+            ESP_LOGI(TAG_NECK, "servo %u held at raw %d (%d deg)", id, pos, deg);
+        } else {
+            ESP_LOGW(TAG_NECK, "servo %u did not acknowledge the hold", id);
+        }
+        return {true, held};
     }
 
     static constexpr const char* TAG_NECK = "ServoNeck";
