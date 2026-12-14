@@ -106,7 +106,7 @@ int FeetechScs::write_reg(uint8_t id, uint8_t addr, const uint8_t* data, uint8_t
     // 0xFF 0xFF ID LEN INST ADDR PARAMS... CHK
     // LEN = (ADDR + PARAMS + CHK + INST) -> = n + 3
     uint8_t buf[16];
-    if (n + 7 > sizeof(buf)) return -1;  // safety bound — we never write more than 6 params
+    if (static_cast<size_t>(n) + 7 > sizeof(buf)) return -1;  // safety bound — we never write more than 6 params
 
     buf[0] = 0xFF;
     buf[1] = 0xFF;
