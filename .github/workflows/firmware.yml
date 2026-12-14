@@ -1,0 +1,112 @@
+# Builds the firmware the way firmware/README.md documents it: ESP-IDF master
+# at a pinned commit (the ESP32-S31 needs v6.2, which is not released yet),
+# xiaozhi-esp32 at the commit in firmware/scripts/fetch_xiaozhi.sh, then
+# scripts/build.py for the MosaicoChan board.
+#
+# Actions are pinned to commit SHAs (see #30). The image it builds is a build
+# check, not a release: it is not signed.
+name: Firmware
+
+on:
+  pull_request:
+    paths:
+      - "firmware/**"
+      - ".github/workflows/firmware.yml"
+  push:
+    branches: [main]
+    paths:
+      - "firmware/**"
+      - ".github/workflows/firmware.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: firmware-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Keep in step with firmware/README.md.
+  IDF_COMMIT: 7b9cc1ac79f865983f59bb8ff3ff43eb74ff1dbe
+  IDF_TARGET: esp32s31
+  IDF_PATH: ${{ github.workspace }}/../esp-idf
+  IDF_TOOLS_PATH: ${{ github.workspace }}/../espressif
+
+jobs:
+  build:
+    name: Build MosaicoChan (ESP32-S31)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Check out
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+
+      - name: Test board registration
+        run: python3 -B -m unittest discover -s firmware/tests -p 'test_add_board.py'
+
+      - name: Install build packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            git wget flex bison gperf python3 python3-pip python3-venv \
+            cmake ninja-build ccache libffi-dev libssl-dev dfu-util libusb-1.0-0
+
+      - name: Restore ESP-IDF and its tools
+        id: idf-cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            ${{ env.IDF_PATH }}
+            ${{ env.IDF_TOOLS_PATH }}
+          key: esp-idf-${{ env.IDF_COMMIT }}-${{ env.IDF_TARGET }}-${{ runner.os }}
+
+      - name: Fetch ESP-IDF at the pinned commit
+        if: steps.idf-cache.outputs.cache-hit != 'true'
+        run: |
+          git init -q "$IDF_PATH"
+          git -C "$IDF_PATH" remote add origin https://github.com/espressif/esp-idf.git
+          git -C "$IDF_PATH" fetch -q --depth 1 origin "$IDF_COMMIT"
+          git -C "$IDF_PATH" checkout -q --detach FETCH_HEAD
+          git -C "$IDF_PATH" submodule update --init --recursive --depth 1 --jobs 8
+
+      - name: Install ESP-IDF tools for the ESP32-S31
+        if: steps.idf-cache.outputs.cache-hit != 'true'
+        run: |
+          "$IDF_PATH/install.sh" "$IDF_TARGET"
+
+      - name: Fetch xiaozhi-esp32 and add the board
+        run: firmware/scripts/fetch_xiaozhi.sh
+
+      - name: Build
+        run: |
+          . "$IDF_PATH/export.sh"
+          idf.py --version
+          cd firmware/xiaozhi
+          python3 scripts/build.py proyecto26/mosaicochan --name mosaicochan
+
+      - name: Check free space in the app partition
+        # Warns below 10% free; fails only if the image does not fit.
+        run: |
+          . "$IDF_PATH/export.sh" > /dev/null
+          python3 firmware/scripts/check_image_size.py firmware/xiaozhi/build --warn-below 10
+
+      - name: Report image size
+        run: |
+          . "$IDF_PATH/export.sh" > /dev/null
+          cd firmware/xiaozhi
+          idf.py size | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the image for a bench flash
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: mosaicochan-${{ github.sha }}
+          path: |
+            firmware/xiaozhi/build/*.bin
+            firmware/xiaozhi/build/bootloader/bootloader.bin
+            firmware/xiaozhi/build/partition_table/partition-table.bin
+            firmware/xiaozhi/build/flasher_args.json
+          retention-days: 7
+          if-no-files-found: error
