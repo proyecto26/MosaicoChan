@@ -22,6 +22,8 @@ Size: 58.6 x 54 x 13.7 mm. Volume: 15.6 cm3. Thinnest wall: 1.2 mm.
 
 ## Printing
 
+**Printing with filament? Use the parts in [`fdm/`](fdm/)**, which are already turned to their print position. The notes below are for the original dock.
+
 - PLA or PETG, 0.2 mm layers, 3 walls.
 - Back face on the bed.
 - Supports only inside the ear (the roof bridges 27 mm).

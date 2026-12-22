@@ -70,9 +70,9 @@ The battery parts (cell, holder, charge module, switch) are for the base, which 
 
 ## Getting the printed parts
 
-**Print them yourself.** PLA or PETG, 0.2 mm layers. Print the dock with its back face on the bed and supports inside the ear.
+**Print them yourself.** Use the files in [`case/fdm`](case/fdm/), made for filament printers and already turned to their print position. PLA or PETG, 0.2 mm layers. They are designed to print without supports.
 
-**Order them.** Any service that accepts STEP or STL works. Upload `case/mosaico_dock.step` and `case/shell_mosaicochan.step`, plus the feet and two bracket files from `case/third_party/stack-chan`. For a robot that moves, prefer a tough material (MJF nylon or FDM PETG) over standard SLA resin, which is brittle around screws. The dock has no wall thinner than 1.2 mm. [docs/ordering.md](docs/ordering.md) has the settings and reference prices of a real quote.
+**Order them.** Any service that accepts STEP or STL works. Upload `case/mosaico_dock.step` and `case/shell_mosaicochan.step`, plus the feet and two bracket files from `case/third_party/stack-chan`. If the service prints in filament (FDM), send the files in `case/fdm` instead, and do not mix the two sets. For a robot that moves, prefer a tough material (MJF nylon or FDM PETG) over standard SLA resin, which is brittle around screws. The dock has no wall thinner than 1.2 mm. [docs/ordering.md](docs/ordering.md) has the settings and reference prices of a real quote.
 
 ## What is verified and what is not
 

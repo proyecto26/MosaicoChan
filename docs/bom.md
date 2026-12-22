@@ -52,6 +52,8 @@ From the [Stack-chan case v0 guide](https://github.com/stack-chan/stack-chan/blo
 | 1 | Feet | `case/third_party/stack-chan/feet_SCS0009` |
 | 1 | Bracket, front and back | `case/third_party/stack-chan/bracket_SCS0009_f` and `_b` |
 
+These files are for a print service in MJF nylon. On a filament printer, print the five files in [`case/fdm`](../case/fdm/) instead. Do not mix the dock and shell of the two sets.
+
 ## Buying notes
 
 - **Magnets.** 10 x 5 x 3 mm blocks come in packs of 20 for a few dollars. Check the polarity against the Mosaico before gluing: hold the magnet on the back of the Mosaico, mark the outer face, and put that face towards the skin of the pocket.

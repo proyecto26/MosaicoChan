@@ -30,6 +30,7 @@ M3_PITCH = 21.86          # M3 hole offset from centre (both axes)
 TAB_X = (15.6, 27.5)      # 1 mm alignment tabs on the shell front corners.
 TAB_Z = (19.2, 27.5)      # The relief runs out to the plate edge, no thin rim
 TAB_DEPTH = 1.2
+TAB_RELIEF = True         # False leaves the back flat (FDM set, whose shell has no tabs)
 
 # ESP-Mosaico (measured on the official enclosure STL)
 MOS_W = 44.9              # width and height
@@ -68,6 +69,7 @@ EAR_CAV_X_OUT = 30.2
 EAR_WALL = 1.4
 EAR_TOP = 8.2             # ear height above the plate front face
 EAR_ROOF = 1.4
+EAR_CHAMFER = 0.0         # 45 degree chamfer under the ear roof, shortens the bridge (FDM)
 SLOT_X_IN = 22.2          # wire slot starts just under the Mosaico edge
 SLOT_X_THROUGH = 24.8     # through part ends before the shell side wall
 POCKET_DEPTH = 4.0        # blind part of the slot, for the header tails
@@ -115,9 +117,12 @@ def build():
         dock = dock.union(box(-LIP_HALF_LEN, LIP_HALF_LEN, front - LIP_H, front, z0, z1))
 
     # --- ear cavity for the header body (open towards the Mosaico)
-    dock = dock.cut(box(EAR_X_IN - 1.0, EAR_CAV_X_OUT,
-                        front - (EAR_TOP - EAR_ROOF), front,
-                        -EAR_CAV_HALF_Z, EAR_CAV_HALF_Z))
+    cavity = box(EAR_X_IN - 1.0, EAR_CAV_X_OUT,
+                 front - (EAR_TOP - EAR_ROOF), front,
+                 -EAR_CAV_HALF_Z, EAR_CAV_HALF_Z)
+    if EAR_CHAMFER:
+        cavity = (cavity.faces("<Y").edges("|X or >X").chamfer(EAR_CHAMFER))
+    dock = dock.cut(cavity)
     # --- blind pocket for the header tails
     dock = dock.cut(box(SLOT_X_IN, EAR_CAV_X_OUT, front, front + POCKET_DEPTH,
                         -EAR_CAV_HALF_Z, EAR_CAV_HALF_Z))
@@ -143,7 +148,7 @@ def build():
             dock = dock.cut(hole).cut(nut)
 
     # --- reliefs for the 1 mm alignment tabs of the shell (back face)
-    for sx in (+1, -1):
+    for sx in (+1, -1) if TAB_RELIEF else ():
         for sz in (+1, -1):
             x0, x1 = sorted((sx * TAB_X[0], sx * TAB_X[1]))
             z0, z1 = sorted((sz * TAB_Z[0], sz * TAB_Z[1]))

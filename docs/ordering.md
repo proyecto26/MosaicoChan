@@ -1,10 +1,10 @@
 # Ordering the printed parts
 
-You can print everything at home in PLA or PETG. If you do not have a printer, this is what an order at a print service looks like. The numbers are from a JLC3DP quote on 2026-12-04, for one piece of each part, before shipping and taxes. Prices change, so treat them as a reference.
+You can print everything at home in PLA or PETG with the files in [`case/fdm`](../case/fdm/). If you do not have a printer, this is what an order at a print service looks like. The numbers are from a JLC3DP quote on 2026-12-04, for one piece of each part, before shipping and taxes. Prices change, so treat them as a reference.
 
 ## Files to upload
 
-Upload the STL files one by one. Zip files and multi-body STEP assemblies are not accepted.
+These are the files for MJF nylon or resin. For an FDM service, send the ones in `case/fdm`. Upload the STL files one by one. Zip files and multi-body STEP assemblies are not accepted.
 
 | Part | File | Size (mm) |
 |---|---|---|
