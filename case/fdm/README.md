@@ -83,9 +83,9 @@ Estimates for PLA with the walls, infill and print faces above. The goal was a s
 |---|---|---|
 | 30 N while plugging the Mosaico into the header (assumed force) | Dock | 4.0 |
 | Servo stalled at its rated 2.3 kg·cm with the head held still | Shell | 8.1 |
-| 10 N on the pivot tube, half of a 20 N push on the head (assumed force) | Front bracket | about 8 |
+| 10 N on the pivot tube, half of a 20 N push on the head (assumed force) | Front bracket | 8.1 |
 
-The table was calculated before the last changes to the dock, shell and front bracket. A simpler comparison of the old and new shapes under the same loads gives the same stress in the shell and bracket and 1 % more in the dock.
+The table was calculated again on 2026-12-24 with the files in this folder.
 
 These figures cover one short push at room temperature. Drops, heat, repeated loads, pressing the servos in and the feet are not covered.
 
