@@ -47,6 +47,7 @@ The camera works only in the left slot (H2) and the dock takes the right slot (H
 - Packet: `FF FF ID LEN INSTR PARAMS CHK`, with `LEN = params + 2` and `CHK = ~(ID + LEN + INSTR + params) & 0xFF`. 16-bit registers are big-endian.
 - Registers: ID 0x05, torque enable 0x28 (off at power-up), goal position 0x2A (0 to 1023), goal time 0x2C (ms), goal speed 0x2E, EEPROM lock 0x30, present position 0x38, moving 0x42.
 - Both servos ship as ID 1. Connect one at a time and move one to ID 2: write 0 to 0x30, the new ID to 0x05, then 1 to 0x30.
+- The bus also reaches the [base connector](wiring.md#base-connector). Keep the servos in a list by ID (1 pan, 2 tilt, 3 and up for add-ons) and ping them at boot, so a new base does not need a new driver.
 - The dock joins TX to the data line through 1 kOhm and wires RX straight to it, so RX hears every byte we send before the servo answers. M5's board does not, which is why xiaozhi's driver has no echo handling. Our driver reads back and drops the echo.
 - The SCS0009 remembers its last set-point across an ESP32 reset but not across its own power cycle, so at boot the neck reads where each servo is and holds it there before moving.
 

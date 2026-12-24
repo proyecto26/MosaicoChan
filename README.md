@@ -50,6 +50,7 @@ The short version. The reasoning is in [docs/design-decisions.md](docs/design-de
 | Sensors | Inside the head, on the shared I2C bus of the right slot |
 | Battery | 18650, charger and switch in a base under the feet (planned for v0.2) |
 | Mosaico mount | Magnets plus slide-on header, no screws |
+| Add-ons | The base is the part to swap. It joins the head with one servo horn, one screw and a 3-pin connector (GND, 5 V, servo bus) |
 
 ## Hardware
 
@@ -61,7 +62,7 @@ Full list with quantities in [docs/bom.md](docs/bom.md). Wiring in [docs/wiring.
 - SD3078 RTC module with a CR1220 coin cell
 - 18650 cell with holder, USB-C charge and 5 V 2 A boost module, SS-12D00 slide switch
 - 1000 uF capacitor across the servo supply and 1 kOhm resistor for the servo bus
-- JST 2-pin connector pair with cable, and thin stranded wire (26 to 28 AWG)
+- JST XH 3-pin connector pair with cable, and thin stranded wire (26 to 28 AWG)
 - For the dock: 2x10 right-angle pin header (2.54 mm), 2 magnets 10 x 5 x 3 mm, 4 M3 nuts, 4 M3 x 10 screws, glue
 - For the Stack-chan parts: 4 M2 x 4 screws and 2 M2 x 8 screws
 - Printed parts: dock, shell, feet and the two bracket halves

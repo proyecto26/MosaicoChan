@@ -19,7 +19,7 @@ Quantities are for one robot.
 | 1 | SS-12D00 slide switch | |
 | 1 | 1000 uF 50 V electrolytic capacitor | Across the servo supply |
 | 1 | 1 kOhm resistor | Servo bus TX |
-| 1 | JST 2-pin connector pair with cable | Power from base to head |
+| 1 | JST XH 3-pin connector pair with cable, 2.5 mm pitch | Between base and head: GND, 5 V and servo data ([pins](wiring.md#base-connector)). 22 AWG for GND and 5 V |
 | | Thin stranded wire, 26 to 28 AWG | Header to sensors and servos |
 
 The two servos ship with the same bus ID. Give one of them a different ID before connecting both, with only that servo on the bus.

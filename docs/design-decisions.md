@@ -45,7 +45,7 @@ The back cover and the shell window are not modelled yet. In v0.1 the sensors ar
 
 ## 3. Battery: base under the feet
 
-**Decision:** the 18650 cell, the USB-C charge and boost module, the slide switch and the 1000 uF capacitor go in a base under the feet. Two wires (5 V and GND) run up to the head.
+**Decision:** the 18650 cell, the USB-C charge and boost module, the slide switch and the 1000 uF capacitor go in a base under the feet. Three wires (GND, 5 V and servo data) run up to the head through [one connector](wiring.md#base-connector). The battery base does not use the data wire. It is there for later bases with servos.
 
 An 18650 cell is 65 mm long, about 77 mm with a holder. The head is 54 mm wide, so the cell cannot fit inside it in any orientation. A base also lowers the centre of gravity, which helps when the head moves.
 
@@ -62,6 +62,38 @@ The base is planned for v0.2. It needs the real dimensions of the holder and the
 - The left side is open. That is where the Mosaico slides in, and where the camera module plugs.
 
 To remove the Mosaico: slide it 6 mm to the left, then lift.
+
+## 5. Add-ons: swap the base
+
+**Decision:** the head stays the same and the base is the part to change. The feet and any later base, for example one with wheels, attach in the same way.
+
+| Where | What is there | Notes |
+|---|---|---|
+| Under the pan servo | Pocket for a servo horn and one M2 screw from below | Copy both from `feet_SCS0009`. The other four printed parts do not change |
+| Base connector | GND, 5 V and the servo bus | [Pins](wiring.md#base-connector). Add-on servos start at ID 3 |
+| Sides of the shell | Three 4.8 mm holes on each side, 8 mm apart | The size and spacing of LEGO Technic. They tilt with the head |
+
+A base can be wider than the feet and as deep as it needs. This is the room under the head at any pan and from -5 to +45 degrees of tilt, measured on the parts in `case/fdm` with nothing plugged into the USB-C port:
+
+| Distance from the pan axis | Lowest point of the head above the underside of the feet |
+|---|---|
+| Up to 36 mm | 12.2 mm |
+| 36 to 42 mm | 15.7 mm |
+| 42 to 48 mm | 20.4 mm |
+| More than 49 mm | The head does not reach |
+
+The feet are 8.2 mm tall. The heights use the estimated bracket height of 16.5 mm in [validation.md](validation.md#check-with-the-servos), so measure again after the first print.
+
+### What a base with wheels would need
+
+Nothing here is designed or tested yet.
+
+- **Battery first.** A robot that drives cannot stay on the USB cable.
+- **More current.** The [servo datasheet](https://files.seeedstudio.com/products/Feetech/SCS0009-Specifications.pdf) gives 0.8 A for a stalled SCS0009 at 4.8 V. Two of them already take most of the 2 A of the boost module, so wheels need a bigger supply or their own.
+- **Motors.** The same datasheet lists a motor mode besides the angle mode, so an SCS0009 could drive a wheel on the same bus. Its speed drops with load.
+- **Width.** The robot weighs an estimated 130 to 150 g, with its centre about 35 mm high and 9 to 11 mm towards the face. Put the wheels or casters about 40 mm or more from the pan axis on every side, and the battery low.
+- **Support.** The whole robot stands on one horn and one screw, with no bearing. A base that moves should also hold the bracket, whose underside is 12.9 mm above the desk today.
+- **Access.** The M2 screw goes in from below, so a deep base needs an opening or a removable plate.
 
 ## Open questions
 
