@@ -66,7 +66,7 @@ Full list with quantities in [docs/bom.md](docs/bom.md). Wiring in [docs/wiring.
 - For the Stack-chan parts: 4 M2 x 4 screws and 2 M2 x 8 screws
 - Printed parts: dock, shell, feet and the two bracket halves
 
-The battery parts (cell, holder, charge module, switch) are for the base, which is not modelled yet. Until then the robot runs from the USB-C port of the Mosaico.
+The battery parts (cell, holder, charge module, switch) are for the base, which is not modelled yet. Until then the robot runs from the USB-C port of the Mosaico, which needs the dock in `case/fdm` and limits how far the head turns ([details](case/fdm/README.md#assembly-order)).
 
 ## Getting the printed parts
 
@@ -80,7 +80,7 @@ Verified in CAD:
 - The dock is a valid solid and exports a watertight STL.
 - It does not intersect the Stack-chan `shell_SCS0009` STEP or a 44.9 x 44.9 x 11.1 mm block in the Mosaico position.
 - Header pin positions, magnet positions and the M3 pattern come from direct measurement of the official STL and STEP files.
-- The full robot (feet, bracket, shell, dock and a Mosaico block) has no interference at rest, pans freely and tilts from -5 to +45 degrees without collision; at -6 degrees the dock hits the feet. Details, masses and renders in [docs/validation.md](docs/validation.md).
+- The full robot (feet, bracket, shell, dock and a Mosaico block) has no interference at rest, pans freely and tilts from -5 to +45 degrees without collision. With servos modelled from the Feetech drawing, +40 is a safer upper limit. Details, masses and renders in [docs/validation.md](docs/validation.md).
 
 Not verified yet:
 - No part has been printed. Fit, magnet strength and header alignment are untested.

@@ -42,6 +42,12 @@ LABEL_LEN = 43.0          # length of the lettering along the side wall
 LABEL_Y = 5.0             # centre of the lettering, distance from the front
 LABEL_DEPTH = 0.5
 RIB_T = 2.0               # thickness of the rib under the pivot tube
+USB_GAP = 15.0            # gap in the bottom lip of the dock, a USB-C plug is up to 12.4 wide
+SLOT_BEVEL = (1.0, 1.5)   # wire slot of the dock, lets 3.2 mm header tails in
+EAR_FIT = 0.15            # added per side to the slots for the servo ears (0.04 in stock)
+BOSS_R = 6.25             # half holes around the servo boss (6.08 in stock, the boss is 6.05)
+M2_CLEAR = 2.4            # hole for the M2 screw of the tilt servo (2.0 in stock)
+PEG_LEN = 1.7             # full diameter part of the shell pivot peg (1.0 in stock)
 
 
 def box(x0, x1, y0, y1, z0, z1):
@@ -73,7 +79,9 @@ def volume(wp):
 def add(part, extra):
     """Union that stops if material went missing. A failed boolean can return
     a valid solid without the new piece."""
-    expected = volume(part) + volume(extra.cut(part))
+    new, shared = volume(extra.cut(part)), volume(extra.intersect(part))
+    assert abs(new + shared - volume(extra)) < 0.05, "cannot tell what the union adds"
+    expected = volume(part) + new
     out = part.union(extra)
     assert abs(volume(out) - expected) < 0.05, "union lost %.2f mm3" % (expected - volume(out))
     return out
@@ -93,6 +101,7 @@ def dock():
     md.NUT_AF, md.MAG_SIZE = NUT_AF, MAG_SIZE
     md.TAB_RELIEF = False
     md.EAR_CHAMFER = 1.2
+    md.USB_GAP, md.SLOT_BEVEL = USB_GAP, SLOT_BEVEL
     return one(md.build())
 
 
@@ -146,6 +155,16 @@ def bracket(which):
             .extrude(24.4 - 8.5).translate((-24.4, 0, 0)))
         bore = cq.Workplane("YZ").center(y, z).circle(1.78).extrude(2.0).translate((-24.74, 0, 0))
         part = add(part, rib.cut(bore))
+
+    # room for the servos: holes print a little small, and the stock slots and
+    # half holes leave under 0.05 mm per side
+    e = EAR_FIT
+    y0, y1 = (bed - 1, -10.7) if which == "f" else (12.3, bed + 1)
+    part = part.cut(box(-6.27 - e, 4.81 + e, y0, y1, 1.42 - e, 3.10 + e))       # pan servo ear
+    part = part.cut(box(9.73 - e, 11.41 + e, y0, y1, 22.57 - e, 33.65 + e))     # tilt servo ear
+    if which == "f":
+        part = part.cut(cq.Workplane("XY").center(-0.727, -4.727).circle(BOSS_R).extrude(2.0).translate((0, 0, -3.65)))
+        part = part.cut(cq.Workplane("YZ").center(-4.727, 28.108).circle(BOSS_R).extrude(2.0).translate((14.48, 0, 0)))
     return one(part)
 
 
@@ -191,6 +210,19 @@ def shell():
         for sz in (+1, -1):
             part = part.cut(cq.Workplane("XZ").center(sx * 21.86, sz * 21.86)
                             .circle(M3_CLEAR / 2).extrude(-5.2))
+
+    # longer pivot peg on the left wall, and clearance for the M2 screw on the right.
+    # The stock peg has 1 mm of full diameter and a 1 mm rounded tip. The new one
+    # ends at the same depth, so the walls do not have to open further for it. The
+    # stock peg goes out with a square of wall: unions with its curved faces fail
+    wall = planar(s, "X", +1, -25.05)[0].Center().x
+    part = part.cut(box(wall - 0.8, -22.5, 15.2, 19.8, 1.2, 5.8))
+    full = wall + PEG_LEN
+    peg = (cq.Workplane("XY").polyline([(wall - 0.4, 0), (wall - 0.4, 1.5), (full, 1.5), (wall + 2, 0.9), (wall + 2, 0)]).close()
+           .revolve(360, (0, 0, 0), (1, 0, 0)).translate((0, 17.5, 3.5)))
+    peg = peg.union(box(wall - 0.8, wall, 15.2, 19.8, 1.2, 5.8))
+    part = add(part, peg)
+    part = part.cut(cq.Workplane("YZ").center(17.5, 3.5).circle(M2_CLEAR / 2).extrude(10).translate((20, 0, 0)))
 
     # bold lettering: strokes wider than a 0.4 mm nozzle line
     # (cut a clean pocket first: filling the old letters directly leaves a

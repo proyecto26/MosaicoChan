@@ -34,7 +34,7 @@ Planned positions:
 
 | Sensor | Position | Why |
 |---|---|---|
-| PN532 NFC | Across the open back of the shell | The board is about 43 x 40 mm and fits the opening, and cards tap on the robot's back |
+| PN532 NFC | Hung on the back bracket, not fixed to the shell | The board is about 43 x 40 mm and cards tap on the robot's back. Fixed across the opening of the shell it hits the bracket even with the head level. 3 mm behind the bracket the head can still tilt up to about 39 degrees |
 | MPR121 touch | Behind the dock, electrodes made of copper tape under the top wall | Petting the head, like the product StackChan |
 | APDS-9960 | Under the top wall, looking up | Detects a hand above the head. Needs a small window in the shell |
 | SD3078 RTC | Anywhere behind the dock | No placement constraint |
@@ -58,7 +58,7 @@ The base is planned for v0.2. It needs the real dimensions of the holder and the
 - Magnet positions follow the official battery base, which has its magnets centred on the left and right edges, 18.92 mm from the centre. The official base leaves about 0.85 mm of plastic over them; the dock uses 1.3 mm so that no wall is thinner than 1.2 mm, which print services ask for.
 - Since v0.2 the pockets take 10 x 5 x 3 mm magnets. The official base uses 4 x 4 x 10 mm, a size that is hard to find in small quantities, while 10 x 5 x 3 is sold everywhere. The pockets moved 0.62 mm towards the centre (18.3 mm) so the wider magnet keeps a 1.3 mm wall to the wire slot. A 10 x 5 magnet still covers the 4 x 10 footprint of the official position almost completely.
 - The side slots have 2 x 10 holes at 2.54 mm pitch, centred on the edge, 2.23 mm and 4.77 mm from the back face. The ear of the dock holds a right-angle header at that height.
-- Two lips 1.8 mm tall guide the slide. They are lower than the USB-C port (2.2 mm from the back) so the port and the buttons stay usable.
+- Two lips 1.8 mm tall guide the slide. They are lower than the USB-C port (2.2 mm from the back) so the port and the buttons stay free. The plastic around a USB-C plug still hits the bottom lip: the dock in `case/fdm` has a 15 mm gap there, the original dock does not.
 - The left side is open. That is where the Mosaico slides in, and where the camera module plugs.
 
 To remove the Mosaico: slide it 6 mm to the left, then lift.
