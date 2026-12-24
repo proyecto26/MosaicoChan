@@ -28,7 +28,8 @@ The STL files are already turned to their print position. Do not rotate them. Th
 PLA prints these shapes well, but it is brittle and gets soft above about 60 °C ([Prusa's PLA guide](https://help.prusa3d.com/article/pla_2062)).
 
 - Use the temperatures on the spool. Prusa suggests 210 °C for the nozzle and 60 °C for the bed.
-- Print the two brackets first. Press the servos in slowly, and file the pocket if they do not go in. PLA breaks along its layers when forced.
+- Print the two brackets first and measure the pockets. They are drawn 12.46 mm wide for the pan servo and 12.36 mm for the tilt servo, and the SCS0009 is listed at 12.1 mm. That leaves less than 0.2 mm per side, so a printer that runs a little wide can make them tight.
+- Press the servos in slowly, and file the pocket if they do not go in. PLA breaks along its layers when forced.
 - Turn the M2 and M3 screws in slowly and stop when they are snug.
 - Do not leave the robot in the sun or in a car. How warm the head gets with the servos running has not been measured.
 - If a bracket cracks, print it again in PETG.
@@ -41,7 +42,21 @@ Not printed yet, and not run through a slicer. Checked on the models:
 - In cross-sections every 0.2 mm, no layer starts in mid air and there are no loose pieces thinner than a nozzle line.
 - The gaps between moving parts are the same as in the original parts. The smallest is 0.25 mm, between the pivot tube and the shell.
 - Tilt is clear from -5 to +45 degrees and first touches the feet at -6, same as the original parts. Pan is clear every 30 degrees. This assumes the bracket height in [docs/validation.md](../../docs/validation.md), which is an estimate until a servo is measured.
-- Servo fit, screw fit and anything that hangs on the dovetail are not checked.
+- No part needs supports on the face listed above.
+- The thinnest spot is about 0.35 mm, at the engraved lettering on the shell, so small details there can come out soft.
+- The servo pockets are the same size as in the original bracket. The fit with a real servo is not checked, and neither are the screws or anything that hangs on the dovetail.
+
+### Strength
+
+Estimates for PLA with the walls, infill and print faces above. The goal was a safety factor of 2 or more.
+
+| Load | Part | Safety factor |
+|---|---|---|
+| 30 N while plugging the Mosaico into the header (assumed force) | Dock | 4.0 |
+| Servo stalled at its rated 2.3 kg·cm with the head held still | Shell | 8.1 |
+| 10 N on the pivot tube, half of a 20 N push on the head (assumed force) | Front bracket | about 8 |
+
+They cover one short push at room temperature. Drops, heat, repeated loads, pressing the servos in and the feet are not covered.
 
 ## Rebuild
 
