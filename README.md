@@ -2,9 +2,9 @@
 
 A [Stack-chan](https://github.com/stack-chan/stack-chan) style desktop robot built around the [ESP-Mosaico](https://mosaico.ai) instead of an M5Stack.
 
-**[Interactive 3D viewer](docs/index.html)** · **[SolveSpace project](case/solvespace/README.md)**
+**[Build it in 3D](docs/index.html)** · **[SolveSpace project](case/solvespace/README.md)**
 
-Download `docs/index.html` and open it in your browser. Explore the parts, move the head, follow the nine assembly steps or download a SolveSpace ZIP with the current pose. The viewer works offline.
+Download `docs/index.html` and open it in your browser. Scroll to take the robot apart on the desk and build it again in ten steps, pick a part to see its print file, turn the head, or download a SolveSpace ZIP with the current pose. The page works offline.
 
 ![MosaicoChan turning its head left and right and tilting it up and down: Blender render of the printed parts](docs/images/mosaicochan_pan_tilt.gif)
 

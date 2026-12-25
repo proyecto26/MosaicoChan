@@ -8,8 +8,8 @@ Open `MosaicoChan.slvs` for the neutral assembly. Middle-drag to orbit, scroll t
 
 - `Exploded.slvs` separates the six main pieces for inspection.
 - `Pan40_Tilt30.slvs` shows a turned and raised head.
-- `Current-pose.slvs` is included when the viewer downloads a nonzero Motion pose. The camera angle is independent of the joints.
-- The browser and SolveSpace use the same joint axes. The linked groups are free to move. These files are static placements. Servo bodies, magnets, screws, wiring and the header are illustrated in the HTML viewer only.
+- `Current-pose.slvs` is included when the head is turned or tilted in the viewer at the moment of the download. The camera angle is independent of the joints.
+- The browser and SolveSpace use the same joint axes. The linked groups are free to move. These files are static placements. Servo bodies, magnets, screws, wiring and the header are illustrated in the HTML viewer only. The viewer shows the filament versions of the printed parts from `case/fdm`, these files the original ones.
 
 ## Edit parts
 

@@ -24,11 +24,14 @@ Size: 58.6 x 54 x 13.7 mm. Volume: 15.6 cm3. Thinnest wall: 1.2 mm.
 
 Open [MosaicoChan.slvs](solvespace/MosaicoChan.slvs) in SolveSpace 3.3 from a checkout. The [editing guide](solvespace/README.md) covers the native dock sketches, linked STL parts and pose generator.
 
-For an interactive walkthrough, download [the standalone viewer](../docs/index.html) and open it locally. The **SolveSpace** button packages the CAD files with their relative links intact. The display and servo bodies illustrate the mechanism. Both show the original parts. The set in [`fdm/`](fdm/) goes together in the same order.
+For the assembly in 3D, download [the standalone page](../docs/index.html) and open it locally. It shows the filament set in [`fdm/`](fdm/). The original parts go together in the same order. The servo bodies, horns, screws, header and display are drawn to illustrate the mechanism. The **SolveSpace** button packages the CAD files of the original parts with their relative links intact.
 
-![Exploded view in the offline viewer with labels for the dock, module, header, shell, brackets, servos and feet](../docs/images/assembly-viewer.jpg)
+![All the parts laid out on a cutting mat in the 3D page: shell, feet, dock, ESP-Mosaico, brackets, servos, horns, header, magnets and screws](../docs/images/assembly-parts.jpg)
 
-To update the offline CAD download after a part changes, run `python case/solvespace/pack_viewer.py` from the repo root. Use `--check` to compare the embedded files against the checkout. This command updates only the ZIP. It leaves the 3D display mesh unchanged.
+The page carries copies of the parts. After a part changes, run these from the repo root. With `--check` they only compare the copies with the checkout.
+
+- `python case/src/viewer_parts.py` updates the parts shown in 3D from `case/fdm`. It needs the packages listed at the top of the file.
+- `python case/solvespace/pack_viewer.py` updates the CAD download.
 
 ## Printing
 
