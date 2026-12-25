@@ -100,6 +100,23 @@ The exported `mosaicochan_assembly.glb` was imported into Blender through its MC
 
 The shell in this check is `case/shell_mosaicochan.step`: the Stack-chan shell with its side engraving changed to "mosaico-chan". The change is limited to the outer 0.5 mm of the right wall, so the bounding box is identical and volume grows by 5.7 mm³. All the checks above were run again with it and give the same results.
 
+## Shell STL in SolveSpace
+
+SolveSpace 3.3 reported self-intersections when re-exporting the original shell alone. CGAL detected zero intersecting triangle pairs in both versions. This was a compatibility adjustment to the mesh. The STEP design and upstream Stack-chan files are unchanged.
+
+The replacement uses the original local axes. Vertices were rounded to a 1/16384 mm grid, then short edges in the recessed lettering were simplified. SolveSpace now exports the individual shell without the warning. The Blender scene and the web display still use the earlier visual geometry. The downloadable SolveSpace ZIP uses the updated print STL.
+
+| Check | Previous STL | Updated STL |
+|---|---:|---:|
+| Triangles | 64,322 | 63,092 |
+| Size X × Y × Z (mm) | 54 × 42.5 × 54 | 54 × 42.5 × 54 |
+| Signed volume (mm³) | 15,106.746 | 15,106.697 |
+| Connected closed components | 1 | 1 |
+
+For a surface comparison, sample the vertices, all three edge midpoints per triangle, face centroids and one random barycentric point per face in each direction (NumPy default RNG, seed 26). The largest point-to-triangle distance observed with libigl was 0.0018 mm across 700,717 samples. This is a sampled result, not a bound on physical fit.
+
+To repeat the export check, run `solvespace-cli export-mesh -t 0.02 -o "%-check.stl" case/solvespace/Edit-shell.slvs` from the repo root. Inspect the log for warnings. The assembled view has coincident mating surfaces, so export each part separately.
+
 ## Desk photos (AI generated)
 
 `docs/images/photos/` holds the README pictures: a 16:9 hero and six 9:16 portrait shots (3/4 left, 3/4 right, side, back, tilt 30, pan 40). Codex made each one from three references: the matching CAD render from `case/docs/renders/`, which sets the geometry; two product images of the ESP-Mosaico, so the module appears as it really is (black version: a display that fills the front, rows of square holes and a pin label table on the side wall, USB-C between two buttons on the bottom edge, vents and an orange slide switch on the top edge); and the earlier head-only concept photo, used only for the setting and light. The prompt also gives the module's real corner radius, about 1.5 mm on its 44.9 mm square, because the CAD stand-in has R3 and the first images made the module look like a soft rounded tile. A first try put the label table and the USB-C on the front of the module; the three front views were generated again with an explicit correction. The pan 40 photo uses its own CAD render (`case/docs/renders/pan40_front.png`): the head turned 40 degrees, with the camera in front of the base, so the display is seen at a natural angle. The first version used the edge-on view of `pan40_34_front.png`, and the module came out distorted. Each image was compared with its CAD render. All keep the shell holes and slot, the dock screws, the ear block, the bracket in the open back and the two-pad base. The 3/4 right view shows the "mosaico-chan" engraving, reading from bottom to top. In the pan 40 view the base faces the camera and the head is clearly turned. These are illustrations, not photos of a printed robot.
