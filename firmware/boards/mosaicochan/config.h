@@ -141,4 +141,42 @@
 #define HEAD_REST_AFTER_SESSION_MS 5000
 #define HEAD_REST_MOVE_MS 1200
 
+// ---------------------------------------------------------------- MosaicoChan head sensors
+
+// MPR121 touch pads, APDS-9960 proximity (for waves) and PN532 NFC on the
+// right slot's I2C pins, SDA GPIO0 and SCL GPIO1, at 400 kHz. On v1.1/v1.2
+// that is the I2C_NUM_1 bus the camera code already opens; on v1.0 it is the
+// mainboard bus, where the CST9220 touch screen holds 0x5A.
+#define HEAD_I2C_SPEED_HZ (400 * 1000)
+#define HEAD_MPR121_ADDR_A 0x5A  // ADDR pin to GND; not usable on v1.0
+#define HEAD_MPR121_ADDR_B 0x5B  // ADDR pin to 3.3 V
+#define HEAD_MPR121_PADS 3       // electrodes 0..2 on the head
+#define HEAD_APDS9960_ADDR 0x39
+#define HEAD_PN532_ADDR 0x24
+
+// Gesture timing. A pat is a touch shorter than HEAD_PAT_MAX_MS; pats closer
+// than HEAD_PAT_MERGE_MS count as one event. A wave is the proximity reading
+// rising above HEAD_WAVE_ON and falling below HEAD_WAVE_OFF within
+// HEAD_WAVE_MAX_MS. Tune the proximity levels on the bench.
+#define HEAD_PAT_MAX_MS 1500
+#define HEAD_PAT_MERGE_MS 500
+#define HEAD_WAVE_ON 60
+#define HEAD_WAVE_OFF 25
+#define HEAD_WAVE_MIN_MS 40
+#define HEAD_WAVE_MAX_MS 1000
+// The gesture task reads touch and proximity every HEAD_TOUCH_TICK_MS. The
+// NFC task polls on its own every HEAD_NFC_POLL_MS and gives up on a read
+// after HEAD_NFC_READ_TIMEOUT_MS. head_sensors.cc checks these against the
+// 100 ms face-reaction budget of #8 at compile time.
+#define HEAD_TOUCH_TICK_MS 20
+#define HEAD_NFC_POLL_MS 50
+#define HEAD_NFC_READ_TIMEOUT_MS 40
+#define HEAD_NFC_REPEAT_MS 2000  // the same tag again within this is ignored
+// On board v1.0 the sensors share the mainboard I2C bus with the touch screen
+// and codec, and NFC polling there is not yet measured alongside touch and
+// audio (#8). Keep NFC off on v1.0 until it is; set 1 to try it on the bench.
+#ifndef HEAD_NFC_ON_V1_0
+#define HEAD_NFC_ON_V1_0 0
+#endif
+
 #endif  // MOSAICOCHAN_CONFIG_H
