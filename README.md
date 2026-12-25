@@ -2,6 +2,10 @@
 
 A [Stack-chan](https://github.com/stack-chan/stack-chan) style desktop robot built around the [ESP-Mosaico](https://mosaico.ai) instead of an M5Stack.
 
+**[Interactive 3D viewer](docs/index.html)** · **[SolveSpace project](case/solvespace/README.md)**
+
+Download `docs/index.html` and open it in your browser. Explore the parts, move the head, follow the nine assembly steps or download a SolveSpace ZIP with the current pose. The viewer works offline.
+
 ![MosaicoChan turning its head left and right and tilting it up and down: Blender render of the printed parts](docs/images/mosaicochan_pan_tilt.gif)
 
 *Blender render of the parts to print (dock, shell, feet and the two bracket halves) with the ESP-Mosaico enclosure, turning on the pan servo axis and tilting from -5 to +45 degrees, the range checked for collisions. The Blender file is [`case/docs/mosaicochan_assembly.blend`](case/docs/mosaicochan_assembly.blend). The ESP-Mosaico model is the official enclosure without its display, so the module looks open.*
