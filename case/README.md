@@ -20,6 +20,16 @@ Size: 58.6 x 54 x 13.7 mm. Volume: 15.6 cm3. Thinnest wall: 1.2 mm.
 - **Front:** four hex pockets for M3 nuts, two guide lips, and the ear with the header cavity.
 - **Back:** two pockets for 10 x 5 x 3 mm magnets (two stacked 10 x 5 x 2 or one 10 x 4 x 4 also fit), the wire slot, and four reliefs for the alignment tabs of the shell.
 
+## Explore and edit the assembly
+
+Open [MosaicoChan.slvs](solvespace/MosaicoChan.slvs) in SolveSpace 3.3 from a checkout. The [editing guide](solvespace/README.md) covers the native dock sketches, linked STL parts and pose generator.
+
+For an interactive walkthrough, download [the standalone viewer](../docs/index.html) and open it locally. The **SolveSpace** button packages the CAD files with their relative links intact. The display and servo bodies illustrate the mechanism. Both show the original parts. The set in [`fdm/`](fdm/) goes together in the same order.
+
+![Exploded view in the offline viewer with labels for the dock, module, header, shell, brackets, servos and feet](../docs/images/assembly-viewer.jpg)
+
+To update the offline CAD download after a part changes, run `python case/solvespace/pack_viewer.py` from the repo root. Use `--check` to compare the embedded files against the checkout. This command updates only the ZIP. It leaves the 3D display mesh unchanged.
+
 ## Printing
 
 **Printing with filament? Use the parts in [`fdm/`](fdm/)**, which are already turned to their print position. The notes below are for the original dock.

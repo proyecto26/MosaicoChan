@@ -52,12 +52,12 @@ Done on 2026-12-24 with an SCS0009 modelled from the [Feetech drawing](https://f
 on the parts in `case/fdm`. The servo horn is a stand-in, because Feetech does not publish its size.
 
 * At 12.8 the shaft of the pan servo would sit 1.2 mm inside the feet. With the horn in its pocket the
-  bracket sits at about 16.5 mm and the tilt axis at about 44.6 mm. The renders and the Blender file
-  still use 12.8 and 40.9.
+  bracket sits at about 16.5 mm and the tilt axis at about 44.6 mm. The SolveSpace files and the web
+  viewer use these heights. The renders and the Blender file still use 12.8 and 40.9.
 * At 16.5 the head no longer reaches the feet when it looks down. The dock touches the front bracket
   past -14 degrees.
 * Looking up, the shell touches the back bracket at 47 degrees. The gap is 0.3 mm at +45 and more than
-  1 mm at +40, so -5 to +40 is a safer range for the firmware.
+  1 mm at +40, so the firmware stops at +40.
 * Pan is clear all the way round at -5, 0 and +45 degrees of tilt, in 5 degree steps, without a cable.
 * The side walls of the shell have to open 4.5 to 5 mm in total for the servos to go in. The original
   Stack-chan shell needs the same.
@@ -118,6 +118,23 @@ The exported `mosaicochan_assembly.glb` was imported into Blender through its MC
 ## Shell with the MosaicoChan label
 
 The shell in this check is `case/shell_mosaicochan.step`: the Stack-chan shell with its side engraving changed to "mosaico-chan". The change is limited to the outer 0.5 mm of the right wall, so the bounding box is identical and volume grows by 5.7 mm³. All the checks above were run again with it and give the same results.
+
+## Shell STL in SolveSpace
+
+SolveSpace 3.3 reported self-intersections when re-exporting the original shell alone. CGAL detected zero intersecting triangle pairs in both versions. This was a compatibility adjustment to the mesh. The STEP design and upstream Stack-chan files are unchanged.
+
+The replacement uses the original local axes. Vertices were rounded to a 1/16384 mm grid, then short edges in the recessed lettering were simplified. SolveSpace now exports the individual shell without the warning. The Blender scene and the web display still use the earlier visual geometry. The downloadable SolveSpace ZIP uses the updated print STL.
+
+| Check | Previous STL | Updated STL |
+|---|---:|---:|
+| Triangles | 64,322 | 63,092 |
+| Size X × Y × Z (mm) | 54 × 42.5 × 54 | 54 × 42.5 × 54 |
+| Signed volume (mm³) | 15,106.746 | 15,106.697 |
+| Connected closed components | 1 | 1 |
+
+For a surface comparison, sample the vertices, all three edge midpoints per triangle, face centroids and one random barycentric point per face in each direction (NumPy default RNG, seed 26). The largest point-to-triangle distance observed with libigl was 0.0018 mm across 700,717 samples. This is a sampled result, not a bound on physical fit.
+
+To repeat the export check, run `solvespace-cli export-mesh -t 0.02 -o "%-check.stl" case/solvespace/Edit-shell.slvs` from the repo root. Inspect the log for warnings. The assembled view has coincident mating surfaces, so export each part separately.
 
 ## Desk photos (AI generated)
 
