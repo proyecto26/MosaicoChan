@@ -24,7 +24,7 @@ Size: 58.6 x 54 x 13.7 mm. Volume: 15.6 cm3. Thinnest wall: 1.2 mm.
 
 Open [MosaicoChan.slvs](solvespace/MosaicoChan.slvs) in SolveSpace 3.3 from a checkout. The [editing guide](solvespace/README.md) covers the native dock sketches, linked STL parts and pose generator.
 
-For the assembly in 3D, download [the standalone page](../docs/index.html) and open it locally. It shows the filament set in [`fdm/`](fdm/). The original parts go together in the same order. The servo bodies, horns, screws, header and display are drawn to illustrate the mechanism. The **SolveSpace** button packages the CAD files of the original parts with their relative links intact.
+For the assembly in 3D, open [the build page](https://proyecto26.com/MosaicoChan/). It shows the filament set in [`fdm/`](fdm/). The original parts go together in the same order. The servo bodies, horns, screws, header and display are drawn to illustrate the mechanism. The **SolveSpace** button packages the CAD files of the original parts with their relative links intact.
 
 ![All the parts laid out on a cutting mat in the 3D page: shell, feet, dock, ESP-Mosaico, brackets, servos, horns, header, magnets and screws](../docs/images/assembly-parts.jpg)
 
