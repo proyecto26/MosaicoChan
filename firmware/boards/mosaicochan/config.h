@@ -121,13 +121,14 @@
 #define SERVO_PITCH_DIRECTION 1
 #define SERVO_STEPS_PER_5_DEG 16
 
-// Angle limits in degrees. Pitch is the range checked for collisions in the
-// printed dock (positive looks up). Both are clamped where a tool call
-// arrives and again where a position is written to the servo.
+// Angle limits in degrees, clamped where a tool call arrives and again where a
+// position is written to the servo. Positive pitch looks up. On the case models
+// the shell touches the back bracket at 47 and has 0.3 mm left at 45, so pitch
+// stops at 40, with more than 1 mm left.
 #define SAFE_YAW_MIN -90
 #define SAFE_YAW_MAX 90
 #define SAFE_PITCH_MIN -5
-#define SAFE_PITCH_MAX 45
+#define SAFE_PITCH_MAX 40
 
 #define BOOT_INIT_YAW_DEG 0
 #define BOOT_INIT_PITCH_DEG 0
