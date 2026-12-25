@@ -34,7 +34,8 @@ Positive tilt means the face looks up.
 | e. Minimum wall thickness of the dock | NOT SUPPORTED | SolidCraft 0.54.1 has no wall-thickness command; not run |
 
 The usable tilt range is therefore about -5 to +45 degrees. If the firmware ever drives the head
-down, limit it to -5 degrees.
+down, limit it to -5 degrees. [Check with the servos](#check-with-the-servos) repeats this at a
+corrected height.
 
 ### Bracket seat height (the 12.8 mm estimate)
 
@@ -42,6 +43,24 @@ At Z = 12.8 the underside of the bracket is 1.01 mm above the top of the feet (Z
 the bracket would touch the feet at Z = 11.79. The real seat height is set by the SCS0009 servo itself
 (output spline to body flange), and no servo model is in these files, so it can't be confirmed here.
 12.8 leaves a 1 mm running gap, which is consistent with a free pan; measure it on the first print.
+
+**Correction, 2026-12-24:** 12.8 is too low. See the next section.
+
+### Check with the servos
+
+Done on 2026-12-24 with an SCS0009 modelled from the [Feetech drawing](https://files.seeedstudio.com/products/Feetech/SCS0009-Specifications.pdf),
+on the parts in `case/fdm`. The servo horn is a stand-in, because Feetech does not publish its size.
+
+* At 12.8 the shaft of the pan servo would sit 1.2 mm inside the feet. With the horn in its pocket the
+  bracket sits at about 16.5 mm and the tilt axis at about 44.6 mm. The renders and the Blender file
+  still use 12.8 and 40.9.
+* At 16.5 the head no longer reaches the feet when it looks down. The dock touches the front bracket
+  past -14 degrees.
+* Looking up, the shell touches the back bracket at 47 degrees. The gap is 0.3 mm at +45 and more than
+  1 mm at +40, so -5 to +40 is a safer range for the firmware.
+* Pan is clear all the way round at -5, 0 and +45 degrees of tilt, in 5 degree steps, without a cable.
+* The side walls of the shell have to open 4.5 to 5 mm in total for the servos to go in. The original
+  Stack-chan shell needs the same.
 
 ### Mass properties
 
@@ -127,6 +146,6 @@ To repeat the export check, run `solvespace-cli export-mesh -t 0.02 -o "%-check.
 
 Two empties drive the movement. `PAN_axis_Z` sits on the pan axis (centre of the horn pocket in the feet) and carries the brackets and the head. `TILT_axis_X` sits on the tilt axis (Z = 40.9 mm) and carries the shell, the dock and the module; its X rotation is minus the tilt, limited to -5..+45 degrees. The pan limit is +-90 degrees.
 
-In the bracket the pan servo pocket is 12.1 x 23.2 mm, standing, with the output down into the feet; the tilt servo lies above it with its output to the right wall of the shell and a pin into the left wall. The servos are not modelled.
+In the bracket the pan servo pocket is 12.46 mm wide for the 12.1 x 23.2 mm SCS0009 body (12.36 mm for the tilt servo), standing, with the output down into the feet; the tilt servo lies above it with its output to the right wall of the shell and a pin into the left wall. The servos are not modelled.
 
 The stored actions `PAN_axis_Z_demo_anim` and `TILT_axis_X_demo_anim` (275 frames) make the README animation `docs/images/mosaicochan_pan_tilt.gif`: pan +-40, tilt +30, +45 and -5, then two combined poses. A triangle overlap test at those poses finds no contact between the head and the feet. The file opens in a still pose: pan 15, tilt 15 (face up).

@@ -29,7 +29,7 @@ The SCS0009 uses one data wire for both directions.
 
 ```
 GPIO47 (TX) --[ 1 kOhm ]--+
-                          +---- DATA of both servos
+                          +---- DATA of both servos, pin 3 of the base connector
 GPIO46 (RX) --------------+
 
 5 V boost ----+---- V+ of both servos
@@ -39,7 +39,7 @@ GPIO46 (RX) --------------+
 GND ----------+---- GND of both servos, GND of the Mosaico
 ```
 
-- Servo ID 1 is the pan axis (feet), ID 2 is the tilt axis (face), as in Stack-chan.
+- Servo ID 1 is the pan axis (feet), ID 2 is the tilt axis (face), as in Stack-chan. Servos in an add-on start at ID 3.
 - Power the servos straight from the boost module, not from the Mosaico.
 - Place the capacitor close to the servos, and respect its polarity.
 
@@ -63,3 +63,21 @@ If the PN532 causes resets when it transmits, power it from the 5 V rail instead
                                                           |-- servos (with 1000 uF)
                                                           |-- H1 pin 17 (Mosaico)
 ```
+
+The cell, the boost module and the switch are in the base. The 5 V rail goes up to the head through the base connector.
+
+## Base connector
+
+One 3-pin JST XH pair joins the base and the head. The pins are in the same order as on the plug of the SCS0009.
+
+| Pin | Signal | Used for |
+|---|---|---|
+| 1 | GND | Common ground |
+| 2 | 5 V | From the boost module to the servos and the Mosaico |
+| 3 | DATA | Servo bus, for servos in an add-on base |
+
+- Wire all three pins in the head. A base without servos, like the battery base, leaves pin 3 unconnected.
+- Pin 3 joins the bus after the 1 kOhm resistor, at the same point as the two head servos.
+- Use 22 AWG wire for GND and 5 V. XH contacts are rated for [3 A with that wire](https://www.digikey.co.uk/en/product-highlight/j/jst/xh-series-connectors), and for less with thinner wire.
+- If an add-on has its own motor supply, join its GND to pin 1 and keep its positive wire away from pin 2.
+- The cable crosses the pan joint. Limit the pan to 90 degrees each side so it does not wind up. Its path through the feet and the bracket is not modelled yet.

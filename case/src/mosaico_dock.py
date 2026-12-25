@@ -30,6 +30,7 @@ M3_PITCH = 21.86          # M3 hole offset from centre (both axes)
 TAB_X = (15.6, 27.5)      # 1 mm alignment tabs on the shell front corners.
 TAB_Z = (19.2, 27.5)      # The relief runs out to the plate edge, no thin rim
 TAB_DEPTH = 1.2
+TAB_RELIEF = True         # False leaves the back flat (FDM set, whose shell has no tabs)
 
 # ESP-Mosaico (measured on the official enclosure STL)
 MOS_W = 44.9              # width and height
@@ -59,6 +60,7 @@ NUT_DEPTH = 2.7
 LIP_H = 1.8
 LIP_T = 1.8
 LIP_HALF_LEN = 14.0
+USB_GAP = 0.0             # gap in the middle of the bottom lip for a USB-C plug (FDM)
 
 # Ear with the 2x10 right-angle header (plugs into the right slot, H1)
 EAR_HALF_Z = 15.0
@@ -68,9 +70,12 @@ EAR_CAV_X_OUT = 30.2
 EAR_WALL = 1.4
 EAR_TOP = 8.2             # ear height above the plate front face
 EAR_ROOF = 1.4
+EAR_CHAMFER = 0.0         # 45 degree chamfer under the ear roof, shortens the bridge (FDM)
 SLOT_X_IN = 22.2          # wire slot starts just under the Mosaico edge
 SLOT_X_THROUGH = 24.8     # through part ends before the shell side wall
 POCKET_DEPTH = 4.0        # blind part of the slot, for the header tails
+SLOT_BEVEL = None         # (X, Y) bevel on the inner edge of the wire slot. The bent
+                          # tails of the header pass over it on the way in (FDM)
 
 POGO_WINDOW = False       # optional slot over the 7 rear pads (future use)
 POGO_Z = 15.3
@@ -113,17 +118,27 @@ def build():
     for s in (+1, -1):
         z0, z1 = sorted((s * lip_z0, s * (lip_z0 + LIP_T)))
         dock = dock.union(box(-LIP_HALF_LEN, LIP_HALF_LEN, front - LIP_H, front, z0, z1))
+    if USB_GAP:
+        dock = dock.cut(box(-USB_GAP / 2, USB_GAP / 2, front - LIP_H, front,
+                            -lip_z0 - LIP_T, -lip_z0))
 
     # --- ear cavity for the header body (open towards the Mosaico)
-    dock = dock.cut(box(EAR_X_IN - 1.0, EAR_CAV_X_OUT,
-                        front - (EAR_TOP - EAR_ROOF), front,
-                        -EAR_CAV_HALF_Z, EAR_CAV_HALF_Z))
+    cavity = box(EAR_X_IN - 1.0, EAR_CAV_X_OUT,
+                 front - (EAR_TOP - EAR_ROOF), front,
+                 -EAR_CAV_HALF_Z, EAR_CAV_HALF_Z)
+    if EAR_CHAMFER:
+        cavity = (cavity.faces("<Y").edges("|X or >X").chamfer(EAR_CHAMFER))
+    dock = dock.cut(cavity)
     # --- blind pocket for the header tails
     dock = dock.cut(box(SLOT_X_IN, EAR_CAV_X_OUT, front, front + POCKET_DEPTH,
                         -EAR_CAV_HALF_Z, EAR_CAV_HALF_Z))
     # --- through slot: wires drop into the shell here
     dock = dock.cut(box(SLOT_X_IN, SLOT_X_THROUGH, front, 0,
                         -EAR_CAV_HALF_Z, EAR_CAV_HALF_Z))
+    if SLOT_BEVEL:
+        bx, by = SLOT_BEVEL
+        dock = dock.cut(cq.Workplane("XY").polyline([(SLOT_X_IN - bx, front), (SLOT_X_IN, front), (SLOT_X_IN, front + by)])
+                        .close().extrude(2 * EAR_CAV_HALF_Z).translate((0, 0, -EAR_CAV_HALF_Z)))
 
     # --- magnet pockets, inserted from the back
     for s in (+1, -1):
@@ -143,7 +158,7 @@ def build():
             dock = dock.cut(hole).cut(nut)
 
     # --- reliefs for the 1 mm alignment tabs of the shell (back face)
-    for sx in (+1, -1):
+    for sx in (+1, -1) if TAB_RELIEF else ():
         for sz in (+1, -1):
             x0, x1 = sorted((sx * TAB_X[0], sx * TAB_X[1]))
             z0, z1 = sorted((sz * TAB_Z[0], sz * TAB_Z[1]))

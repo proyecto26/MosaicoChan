@@ -19,7 +19,7 @@ Quantities are for one robot.
 | 1 | SS-12D00 slide switch | |
 | 1 | 1000 uF 50 V electrolytic capacitor | Across the servo supply |
 | 1 | 1 kOhm resistor | Servo bus TX |
-| 1 | JST 2-pin connector pair with cable | Power from base to head |
+| 1 | JST XH 3-pin connector pair with cable, 2.5 mm pitch | Between base and head: GND, 5 V and servo data ([pins](wiring.md#base-connector)). 22 AWG for GND and 5 V |
 | | Thin stranded wire, 26 to 28 AWG | Header to sensors and servos |
 
 The two servos ship with the same bus ID. Give one of them a different ID before connecting both, with only that servo on the bus.
@@ -51,6 +51,8 @@ From the [Stack-chan case v0 guide](https://github.com/stack-chan/stack-chan/blo
 | 1 | Shell | `case/shell_mosaicochan` |
 | 1 | Feet | `case/third_party/stack-chan/feet_SCS0009` |
 | 1 | Bracket, front and back | `case/third_party/stack-chan/bracket_SCS0009_f` and `_b` |
+
+These files are for a print service in MJF nylon. On a filament printer, print the five files in [`case/fdm`](../case/fdm/) instead. Do not mix the dock and shell of the two sets.
 
 ## Buying notes
 
