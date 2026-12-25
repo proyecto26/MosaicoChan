@@ -50,6 +50,7 @@ The short version. The reasoning is in [docs/design-decisions.md](docs/design-de
 | Sensors | Inside the head, on the shared I2C bus of the right slot |
 | Battery | 18650, charger and switch in a base under the feet (planned for v0.2) |
 | Mosaico mount | Magnets plus slide-on header, no screws |
+| Add-ons | The base is the part to swap. It joins the head with one servo horn, one screw and a 3-pin connector (GND, 5 V, servo bus) |
 
 ## Hardware
 
@@ -61,18 +62,18 @@ Full list with quantities in [docs/bom.md](docs/bom.md). Wiring in [docs/wiring.
 - SD3078 RTC module with a CR1220 coin cell
 - 18650 cell with holder, USB-C charge and 5 V 2 A boost module, SS-12D00 slide switch
 - 1000 uF capacitor across the servo supply and 1 kOhm resistor for the servo bus
-- JST 2-pin connector pair with cable, and thin stranded wire (26 to 28 AWG)
+- JST XH 3-pin connector pair with cable, and thin stranded wire (26 to 28 AWG)
 - For the dock: 2x10 right-angle pin header (2.54 mm), 2 magnets 10 x 5 x 3 mm, 4 M3 nuts, 4 M3 x 10 screws, glue
 - For the Stack-chan parts: 4 M2 x 4 screws and 2 M2 x 8 screws
 - Printed parts: dock, shell, feet and the two bracket halves
 
-The battery parts (cell, holder, charge module, switch) are for the base, which is not modelled yet. Until then the robot runs from the USB-C port of the Mosaico.
+The battery parts (cell, holder, charge module, switch) are for the base, which is not modelled yet. Until then the robot runs from the USB-C port of the Mosaico, which needs the dock in `case/fdm` and limits how far the head turns ([details](case/fdm/README.md#assembly-order)).
 
 ## Getting the printed parts
 
-**Print them yourself.** PLA or PETG, 0.2 mm layers. Print the dock with its back face on the bed and supports inside the ear.
+**Print them yourself.** Use the files in [`case/fdm`](case/fdm/), made for filament printers and already turned to their print position. PLA or PETG, 0.2 mm layers. They are designed to print without supports.
 
-**Order them.** Any service that accepts STEP or STL works. Upload `case/mosaico_dock.step` and `case/shell_mosaicochan.step`, plus the feet and two bracket files from `case/third_party/stack-chan`. For a robot that moves, prefer a tough material (MJF nylon or FDM PETG) over standard SLA resin, which is brittle around screws. The dock has no wall thinner than 1.2 mm. [docs/ordering.md](docs/ordering.md) has the settings and reference prices of a real quote.
+**Order them.** Any service that accepts STEP or STL works. Upload `case/mosaico_dock.step` and `case/shell_mosaicochan.step`, plus the feet and two bracket files from `case/third_party/stack-chan`. If the service prints in filament (FDM), send the files in `case/fdm` instead, and do not mix the two sets. For a robot that moves, prefer a tough material (MJF nylon or FDM PETG) over standard SLA resin, which is brittle around screws. The dock has no wall thinner than 1.2 mm. [docs/ordering.md](docs/ordering.md) has the settings and reference prices of a real quote.
 
 ## What is verified and what is not
 
@@ -80,7 +81,7 @@ Verified in CAD:
 - The dock is a valid solid and exports a watertight STL.
 - It does not intersect the Stack-chan `shell_SCS0009` STEP or a 44.9 x 44.9 x 11.1 mm block in the Mosaico position.
 - Header pin positions, magnet positions and the M3 pattern come from direct measurement of the official STL and STEP files.
-- The full robot (feet, bracket, shell, dock and a Mosaico block) has no interference at rest, pans freely and tilts from -5 to +45 degrees without collision; at -6 degrees the dock hits the feet. Details, masses and renders in [docs/validation.md](docs/validation.md).
+- The full robot (feet, bracket, shell, dock and a Mosaico block) has no interference at rest, pans freely and tilts from -5 to +45 degrees without collision. With servos modelled from the Feetech drawing, +40 is a safer upper limit. Details, masses and renders in [docs/validation.md](docs/validation.md).
 
 Not verified yet:
 - No part has been printed. Fit, magnet strength and header alignment are untested.

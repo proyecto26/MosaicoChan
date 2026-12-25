@@ -22,6 +22,8 @@ Size: 58.6 x 54 x 13.7 mm. Volume: 15.6 cm3. Thinnest wall: 1.2 mm.
 
 ## Printing
 
+**Printing with filament? Use the parts in [`fdm/`](fdm/)**, which are already turned to their print position. The notes below are for the original dock.
+
 - PLA or PETG, 0.2 mm layers, 3 walls.
 - Back face on the bed.
 - Supports only inside the ear (the roof bridges 27 mm).
@@ -30,12 +32,14 @@ Size: 58.6 x 54 x 13.7 mm. Volume: 15.6 cm3. Thinnest wall: 1.2 mm.
 
 1. Press an M3 nut into each hex pocket on the front.
 2. Glue the two magnets into the back pockets, pushed all the way in. **Check polarity first:** hold each magnet against the back of the Mosaico at its final position and mark the side that attracts.
-3. Solder the wires to the tails of the 2x10 right-angle header (see [wiring](../docs/wiring.md)).
-4. Plug the header into the right slot of the Mosaico, then place the Mosaico on the dock so the header sits inside the ear and the wires drop through the slot.
+3. Trim the bent tails of the 2x10 right-angle header to 2.5 mm past its plastic body, or it does not fit into the ear. Then solder thin wires flat along them (see [wiring](../docs/wiring.md)).
+4. Plug the header into the right slot of the Mosaico, then bring the Mosaico close to the dock 7 to 8 mm to the left of its place. Slide it to the right, 1 to 2 mm above the plate, until the header tails pass the edge of the wire slot. Then lower it and slide the last 3 to 4 mm flat on the plate. The wires go through the slot. Try this once before soldering: the check does not include the wires.
 5. With the Mosaico in place, glue the header body to the ear. The Mosaico acts as the jig, so the header ends up at the right height.
 6. Once the glue has set, slide the Mosaico 6 mm to the left and lift it off.
-7. Screw the dock to the shell with four M3 x 10 screws from inside the shell.
-8. Build the rest as a normal Stack-chan with SCS0009 servos.
+7. Build the brackets, servos, shell and feet as a normal Stack-chan with SCS0009 servos. Do this before the dock goes on: the side walls of the shell have to open about 4.5 to 5 mm to let the servos in.
+8. Screw the dock to the shell with four M3 x 10 screws from inside the shell, then slide the Mosaico back on.
+
+The bottom lip of this dock is in the way of a normal USB-C plug, which only fits with the Mosaico off the dock. The dock in `fdm/` has a gap for it.
 
 ## Changing the design
 
