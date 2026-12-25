@@ -24,7 +24,7 @@ Size: 58.6 x 54 x 13.7 mm. Volume: 15.6 cm3. Thinnest wall: 1.2 mm.
 
 Open [MosaicoChan.slvs](solvespace/MosaicoChan.slvs) in SolveSpace 3.3 from a checkout. The [editing guide](solvespace/README.md) covers the native dock sketches, linked STL parts and pose generator.
 
-For an interactive walkthrough, download [the standalone viewer](../docs/index.html) and open it locally. The **SolveSpace** button packages the CAD files with their relative links intact. The display and servo bodies illustrate the mechanism.
+For an interactive walkthrough, download [the standalone viewer](../docs/index.html) and open it locally. The **SolveSpace** button packages the CAD files with their relative links intact. The display and servo bodies illustrate the mechanism. Both show the original parts. The set in [`fdm/`](fdm/) goes together in the same order.
 
 ![Exploded view in the offline viewer with labels for the dock, module, header, shell, brackets, servos and feet](../docs/images/assembly-viewer.jpg)
 

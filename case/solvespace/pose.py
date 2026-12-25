@@ -4,14 +4,17 @@ from math import radians, sin, cos
 from pathlib import Path
 
 STACK = "../third_party/stack-chan/"
+SEAT = 16.5  # bracket above the desk, an estimate until a servo and its horn are measured
+HEAD = SEAT + 24.6  # centre of the shell and the dock
+PIVOT = SEAT + 28.1  # tilt axis
 # The assembly faces the default XY view. Y is up, Z points out of the screen.
 PARTS = [
     ("feet", STACK + "feet_SCS0009.stl", (0, 0, 0), (0, 0, 0)),
-    ("front-bracket", STACK + "bracket_SCS0009_f.stl", (.7, 12.8, -4.7), (24, 12, 0)),
-    ("back-bracket", STACK + "bracket_SCS0009_b.stl", (.7, 12.8, -4.7), (34, 12, -14)),
-    ("shell", "../shell_mosaicochan.stl", (.7, 37.4, 17.5), (12, 44, -58)),
-    ("magnetic-dock", "Dock.slvs", (.7, 37.4, 17.5), (-14, 33, 26)),
-    ("module", "Module.slvs", (.7, 37.4, 23), (-25, 35, 54)),
+    ("front-bracket", STACK + "bracket_SCS0009_f.stl", (.7, SEAT, -4.7), (24, 12, 0)),
+    ("back-bracket", STACK + "bracket_SCS0009_b.stl", (.7, SEAT, -4.7), (34, 12, -14)),
+    ("shell", "../shell_mosaicochan.stl", (.7, HEAD, 17.5), (12, 44, -58)),
+    ("magnetic-dock", "Dock.slvs", (.7, HEAD, 17.5), (-14, 33, 26)),
+    ("module", "Module.slvs", (.7, HEAD, 23), (-25, 35, 54)),
 ]
 
 def pose(pan, tilt, exploded=False):
@@ -34,8 +37,8 @@ def pose(pan, tilt, exploded=False):
             x, y, z = [a+b for a, b in zip(xyz, offset)]
         # Tilt about the physical pivot first. Then rotate the upper assembly about the feet.
         if i >= 5:
-            dy = y - 40.9
-            y, z = 40.9 + dy*cos(x_angle) - z*sin(x_angle), dy*sin(x_angle) + z*cos(x_angle)
+            dy = y - PIVOT
+            y, z = PIVOT + dy*cos(x_angle) - z*sin(x_angle), dy*sin(x_angle) + z*cos(x_angle)
         x, z = x*cos(y_angle) + z*sin(y_angle), z*cos(y_angle) - x*sin(y_angle)
         a = (x_angle - (radians(90) if path.endswith(".stl") else 0))/2
         b = y_angle/2

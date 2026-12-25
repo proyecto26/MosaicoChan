@@ -56,7 +56,7 @@ Not printed yet, and not run through a slicer. Checked on the models, most of it
 - Every STL is one closed solid.
 - In cross-sections every 0.2 mm, no layer starts in mid air.
 - Servos modelled from the Feetech drawing, the nuts, magnets, screws, Mosaico and a USB-C plug fit without touching the parts.
-- Tilt is clear from -5 to +45 degrees and pan is clear all the way round, every 5 degrees. At +45 only 0.3 mm is left between the shell and the back bracket, so limit the firmware to +40, where more than 1 mm is left. This uses the bracket height of 16.5 mm in [docs/validation.md](../../docs/validation.md), which is an estimate until a servo and its horn are measured.
+- Tilt is clear from -5 to +45 degrees and pan is clear all the way round, every 5 degrees. At +45 only 0.3 mm is left between the shell and the back bracket, so the firmware stops at +40, where more than 1 mm is left. This uses the bracket height of 16.5 mm in [docs/validation.md](../../docs/validation.md), which is an estimate until a servo and its horn are measured.
 - The pivot peg goes 1.4 mm into its tube at full diameter (0.7 mm in the original shell), with 0.28 mm of play around it.
 - By their geometry no part needs supports on the face listed above. A slicer and a first print still have to confirm it.
 - The thinnest spot is about 0.35 mm, at the engraved lettering on the shell, so small details there can come out soft.

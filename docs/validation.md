@@ -52,12 +52,12 @@ Done on 2026-12-24 with an SCS0009 modelled from the [Feetech drawing](https://f
 on the parts in `case/fdm`. The servo horn is a stand-in, because Feetech does not publish its size.
 
 * At 12.8 the shaft of the pan servo would sit 1.2 mm inside the feet. With the horn in its pocket the
-  bracket sits at about 16.5 mm and the tilt axis at about 44.6 mm. The renders and the Blender file
-  still use 12.8 and 40.9.
+  bracket sits at about 16.5 mm and the tilt axis at about 44.6 mm. The SolveSpace files and the web
+  viewer use these heights. The renders and the Blender file still use 12.8 and 40.9.
 * At 16.5 the head no longer reaches the feet when it looks down. The dock touches the front bracket
   past -14 degrees.
 * Looking up, the shell touches the back bracket at 47 degrees. The gap is 0.3 mm at +45 and more than
-  1 mm at +40, so -5 to +40 is a safer range for the firmware.
+  1 mm at +40, so the firmware stops at +40.
 * Pan is clear all the way round at -5, 0 and +45 degrees of tilt, in 5 degree steps, without a cable.
 * The side walls of the shell have to open 4.5 to 5 mm in total for the servos to go in. The original
   Stack-chan shell needs the same.

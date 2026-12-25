@@ -50,7 +50,7 @@ Param.val=0.7071067811865476
 AddParam
 
 Param.h.v.=80020004
-Param.val=-0.7071067811865476
+Param.val=-0.7071067811865475
 AddParam
 
 Param.h.v.=80020005
@@ -76,7 +76,7 @@ Param.val=0.7000000000000000
 AddParam
 
 Param.h.v.=80030001
-Param.val=12.8000000000000007
+Param.val=16.5000000000000000
 AddParam
 
 Param.h.v.=80030002
@@ -88,7 +88,7 @@ Param.val=0.7071067811865476
 AddParam
 
 Param.h.v.=80030004
-Param.val=-0.7071067811865476
+Param.val=-0.7071067811865475
 AddParam
 
 Param.h.v.=80030005
@@ -114,7 +114,7 @@ Param.val=0.7000000000000000
 AddParam
 
 Param.h.v.=80040001
-Param.val=12.8000000000000007
+Param.val=16.5000000000000000
 AddParam
 
 Param.h.v.=80040002
@@ -126,7 +126,7 @@ Param.val=0.7071067811865476
 AddParam
 
 Param.h.v.=80040004
-Param.val=-0.7071067811865476
+Param.val=-0.7071067811865475
 AddParam
 
 Param.h.v.=80040005
@@ -152,7 +152,7 @@ Param.val=0.7000000000000000
 AddParam
 
 Param.h.v.=80050001
-Param.val=37.3999999999999986
+Param.val=41.1000000000000014
 AddParam
 
 Param.h.v.=80050002
@@ -164,7 +164,7 @@ Param.val=0.7071067811865476
 AddParam
 
 Param.h.v.=80050004
-Param.val=-0.7071067811865476
+Param.val=-0.7071067811865475
 AddParam
 
 Param.h.v.=80050005
@@ -190,7 +190,7 @@ Param.val=0.7000000000000000
 AddParam
 
 Param.h.v.=80060001
-Param.val=37.3999999999999986
+Param.val=41.1000000000000014
 AddParam
 
 Param.h.v.=80060002
@@ -228,7 +228,7 @@ Param.val=0.7000000000000000
 AddParam
 
 Param.h.v.=80070001
-Param.val=37.3999999999999986
+Param.val=41.1000000000000014
 AddParam
 
 Param.h.v.=80070002
