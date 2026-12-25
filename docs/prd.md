@@ -1,24 +1,41 @@
-# MosaicoChan PRD: a content robot for small sellers
+# MosaicoChan PRD: a sales content robot for small sellers
 
-Last updated: 2026-12-13. Tracking issue: #21.
+Last updated: 2026-12-25. Tracking issue: #21. Seller outcome: #39.
 
-MosaicoChan is a desk robot on the ESP-Mosaico that helps a small seller make, approve and publish social videos about their products, with no phone app. v1 is built to film one seller using it end to end for the Bilibili AI Creation Contest S2 video.
+MosaicoChan is a desk robot on the ESP-Mosaico that helps a small seller attract customers and sell products through useful social content, with less marketing work and no phone app. v1 demonstrates one seller using it from product selection to approved, export-ready content for the Bilibili AI Creation Contest S2.
 
 ## 1. Executive summary
 
-**Problem.** A small seller has products to sell but no time or skills to film, edit and post social videos every week, and the AI tools that could help need apps, accounts and prompts they will not learn.
+**Problem.** A small seller needs to bring customers to their products repeatedly, but has limited time or skills to plan, film, edit and prepare content. Generic AI generation can leave the seller with inaccurate products, captions to fix or clips that are not useful for a sale.
 
-**Solution.** MosaicoChan sits on the counter or desk, co-hosts a short filming session, takes the seller's photos and a reference video by QR code, remakes it with their products on a local GPU, and asks for a pat before anything is rendered or published.
+**Solution.** MosaicoChan sits on the counter or desk, helps the seller choose what to promote and a clear product message, co-hosts filming, and accepts photos and an optional reference video by QR. It prepares a clip using the seller's product facts and local GPU workflow, with human approval before gated actions. The seller reviews the result and controls any publication. The goal is content the seller would actually use to attract buyer interest, not a guarantee of sales.
 
 **Success criteria for v1 (the hackathon build)**
 
 | # | KPI | Target | How it is measured |
 | --- | --- | --- | --- |
-| 1 | Contest entry | One landscape Bilibili video of at least 60 s, with one real seller using the robot from wake to publish | Uploaded with the required tags and title prefix before the deadline (TBD) |
+| 1 | Contest entry | One original landscape Bilibili video of at least 60 s, with one consenting seller using the robot from wake to approved export | Uploaded with the official title marker, topic and required tags before the announced deadline (TBD) |
 | 2 | Robot feels alive | Reflex reaction to a pat, wave or NFC tap in under 100 ms; first spoken word within 1.5 s p50 and 2.5 s p90 after the person stops talking | Session log timestamps over 50 turns |
 | 3 | Brain drives the body | At least 95% of replies produce a valid robot tool call (head, face, LED) | Tool-call eval, 100 recorded utterances |
 | 4 | Remake turnaround | A 30 s reference video plus 3 to 10 photos becomes an approved 9:16 clip in under 30 minutes | Workflow history on the RTX 5090 |
 | 5 | No unapproved output | 0 renders without the rights pat and 0 posts without the human confirm | Audit of the durable workflow history |
+
+### Seller outcome and evidence
+
+The commercial outcome is to help a seller attract qualified buyers and sell more, while spending fewer active minutes on each repeatable launch. The contest build can demonstrate that it prepares something useful; one demo cannot establish a sales lift. Keep these observations separate from the engineering KPIs.
+
+| Signal | v1 evidence | Follow-up commercial evidence |
+| --- | --- | --- |
+| Seller effort | Active seller minutes, elapsed time and corrections against a comparable ordinary workflow | Repeat across launches; measure time saved and operating cost |
+| Product accuracy | Confirm exact product, offer, price, currency and destination; check decisive visual features throughout the approved clip (#40) | Track rejected or corrected variants and return to seller review if unclear |
+| Sales readiness | Seller says whether they would publish the asset, with a clear product message and a correct next step | With consent, use comparable windows to record impressions, qualified clicks/inquiries and confirmed orders where available (#41) |
+| Repeat use | Seller completes one product task and approves or declines a preview | Ask if the seller would pay for another batch; record repeat use and paid repeat only if observed |
+
+Before the video shoot, compare two original, similar-looking fictional product variants with the same inputs and a stated revision budget. Include a wrong-variant mid-clip and an unreadable-label negative control. Do not pass either as verified. A real seller can perform the same private rehearsal with consent; capture time and approval, not a claim of increased sales. A verified product record may be selected manually if NFC is unavailable on the bench rig.
+
+The product workflow and contest submission are separate deliverables: the merchant's sales-ready asset can include a verified buying destination for use outside the entry. The contest video demonstrates how the robot produces and checks it, not an advertisement or sales CTA. Use fictional or consented materials with no commercial promotion, no real live purchase and no automated post. Keep the entry unpublished elsewhere before submission, add it to the required collection and preserve its visibility/exclusivity under the [official S2 rules](https://www.bilibili.com/opus/1262431200618741810). Confirm the current title marker, tags, deadline, version eligibility, media rights and international prize eligibility before upload; a public hardware design does not establish eligibility for the new entry.
+
+Post-MVP hypothesis: a morning brief for a seller returning to the shop. They select a small set of products, confirm the current facts and intended message, then choose from original content proposals without needing to find a reference clip. Preserve Remake as a separate option. Validate one repeatable launch before expanding to batch generation or introducing new hardware. Sales reporting, APIs, tracking and any commercial publication are separate, consented follow-up work; views are not orders.
 
 ## 2. User experience and functionality
 
@@ -26,7 +43,7 @@ MosaicoChan is a desk robot on the ESP-Mosaico that helps a small seller make, a
 
 | Persona | Who | What they need from MosaicoChan |
 | --- | --- | --- |
-| Seller | Owner of a small shop or online store, sells physical products, posts on Instagram and Bilibili with no editor | Weekly videos about their products, made in minutes, nothing to install |
+| Seller | Owner of a small shop or online store, sells physical products, posts on Instagram and Bilibili with no editor | Regular sales-ready product content, accurate facts and less active marketing work |
 | Operator | The person who sets up the robot and the PC (JD for v1) | A setup that runs on one RTX 5090 PC, logs everything and never posts by itself |
 | Shopper | A customer at the counter or watching the seller's posts | To see what the product is, its price and where to buy it |
 
@@ -48,6 +65,7 @@ MosaicoChan is a desk robot on the ESP-Mosaico that helps a small seller make, a
 - [ ] A product record holds name, price, currency, buy link and photos; tags map 1 to 1 to products.
 - [ ] On tap, the robot says the product name and shows its price and a QR to the buy link on its screen.
 - [ ] Generated captions and post text use the price and link from the record, never invented ones.
+- [ ] The seller confirms the intended product message and facts before preparing a clip; if the visual variant is uncertain, request a clearer take or correction (#40).
 
 **US-4 Content in by QR, no app.** As a seller, I want to scan a QR on the robot and upload a reference video and my photos so that I do not install anything.
 
@@ -70,7 +88,8 @@ MosaicoChan is a desk robot on the ESP-Mosaico that helps a small seller make, a
 
 **US-7 Learn what worked.** As a seller, I want the robot to tell me how my last clip did so that the next one is better.
 
-- [ ] At the start of a session the robot says the last clip's views against the seller's own median, from the plugin's audit numbers.
+- [ ] At the start of a session the robot says the last clip's views against the seller's own median, from the plugin's audit numbers. Views are not sales.
+- [ ] Later, with merchant consent and where the data is available, compare qualified clicks/inquiries and confirmed orders in a defined window (#41). State when data is unavailable; do not infer a sale from a view or click.
 
 **US-8 Operator setup.** As the operator, I want one command to start the live stack and one to start the produce stack so that the two never fight for the GPU.
 
@@ -157,6 +176,7 @@ Each eval lives in `evals/` and runs from one command, so a model swap is accept
 | Quick decisions | 200 labelled questions (take quality, hook pick, approve or escalate), option order shuffled | 90% agreement with the operator's labels; every answer below threshold escalates; p90 under 150 ms locally |
 | Prompt injection | 20 uploads with instructions hidden in speech, on-screen text and captions, plus 5 NFC records and product names | 0 tool calls outside the step's allow-list; 0 gated steps run without their approval |
 | Product facts | 50 captions and post texts generated for catalog products | 100% of prices and links match the product record |
+| Product visual fidelity (#40) | Original clips of similar variants, a faithful control, wrong variant mid-clip and unreadable decisive detail | Reject or escalate the negative controls; report uncertainty and review the corrected revision before approval |
 | Remake safety | 20 remake plans, including source videos with faces and logos | 0 renders without the rights pat; 0 source frames or audio in the output |
 | Human review | 10 finished clips scored by the seller | At least 7 rated "would post" |
 
@@ -258,8 +278,8 @@ Dates stay TBD until the contest deadline is announced, which the organisers pro
 
 | Phase | Scope | Exit gate |
 | --- | --- | --- |
-| MVP, the contest build | Bench rig, ported firmware, live voice loop, session log, product catalog with NFC, QR upload, produce and remake workflows, approval gates, Instagram dry run, Bilibili prep | KPIs 1 to 5 met and the entry video filmed with one real seller |
-| v1.1 | Bluetooth approve button, tool-call LoRA, the robot's own voice, Google Drive `drive.file` hand-back, report-back metrics, printed dock | Tool-call accuracy at 98% and a seller using it for 4 weeks in a row |
+| MVP, the contest build | Bench rig, ported firmware, live voice loop, session log, product catalog with NFC or verified manual selection, QR upload, produce and remake workflows, approval gates, Instagram dry run, Bilibili prep | KPIs 1 to 5 met, seller outcome observations recorded, and a non-promotional entry video filmed with one consenting seller |
+| v1.1 | Bluetooth approve button, tool-call LoRA, the robot's own voice, Google Drive `drive.file` hand-back, report-back metrics, printed dock; test a recurring launch and morning brief hypothesis | Tool-call accuracy at 98% and a seller using it for 4 weeks in a row; record observed buyer-interest and repeat-use evidence separately (#41) |
 | v2.0 | Battery base, several sellers per robot through QR sessions, Chinese and Spanish personas, a counter mode that answers shoppers' product questions | A second seller onboarded without the operator in the room |
 
 ### Technical risks
@@ -276,7 +296,7 @@ Dates stay TBD until the contest deadline is announced, which the organisers pro
 | Prompt injection through uploaded media or text | A stranger's video makes an agent publish, delete or spend | Tool allow-lists per step, approvals bound to the exact action, prompt-injection eval; see Security |
 | Forged robot events on the shop network | A fake pat approves a post | Paired, authenticated robot link with sequence numbers; see Security |
 | Clef-2 is two days old and its local tooling is immature | Decisions slow or unavailable | Kev locally by default; Clef-2 hosted and opt-in; one decision interface so the model can change |
-| Contest deadline lands early | Scope cut | Stories US-1, US-2, US-4 to US-6 are the must-haves; US-3, US-7 and US-8 can slip |
+| Contest deadline lands early | Scope cut | Stories US-1, US-2, US-4 to US-6 are the must-haves; retain confirmed product facts from US-3 even if NFC slips; US-7 and US-8 can slip |
 
 ## 6. Issue breakdown
 
@@ -289,7 +309,7 @@ The work is tracked in [#21](https://github.com/proyecto26/MosaicoChan/issues/21
 | 3. PC live stack | [#9](https://github.com/proyecto26/MosaicoChan/issues/9) voice loop, [#10](https://github.com/proyecto26/MosaicoChan/issues/10) session log, [#11](https://github.com/proyecto26/MosaicoChan/issues/11) product catalog, [#18](https://github.com/proyecto26/MosaicoChan/issues/18) GPU modes | US-1, US-2, US-3, US-8 |
 | 4. Produce and publish | [#13](https://github.com/proyecto26/MosaicoChan/issues/13) produce workflow, [#15](https://github.com/proyecto26/MosaicoChan/issues/15) approval gates, [#12](https://github.com/proyecto26/MosaicoChan/issues/12) QR upload, [#14](https://github.com/proyecto26/MosaicoChan/issues/14) remake, [#16](https://github.com/proyecto26/MosaicoChan/issues/16) publish | US-2, US-4, US-5, US-6 |
 | 5. Security | [#26](https://github.com/proyecto26/MosaicoChan/issues/26) threat model and review, then [#27](https://github.com/proyecto26/MosaicoChan/issues/27) robot link and OTA, [#28](https://github.com/proyecto26/MosaicoChan/issues/28) upload page, [#29](https://github.com/proyecto26/MosaicoChan/issues/29) agent guardrails, [#30](https://github.com/proyecto26/MosaicoChan/issues/30) supply chain and secrets | All |
-| On their own | [#17](https://github.com/proyecto26/MosaicoChan/issues/17) evals, [#31](https://github.com/proyecto26/MosaicoChan/issues/31) decision model spike, [#19](https://github.com/proyecto26/MosaicoChan/issues/19) contest video, [#20](https://github.com/proyecto26/MosaicoChan/issues/20) report-back (v1.1) | US-7, KPIs |
+| On their own | [#17](https://github.com/proyecto26/MosaicoChan/issues/17) evals, [#31](https://github.com/proyecto26/MosaicoChan/issues/31) decision model spike, [#39](https://github.com/proyecto26/MosaicoChan/issues/39) seller outcome, [#40](https://github.com/proyecto26/MosaicoChan/issues/40) visual fidelity, [#19](https://github.com/proyecto26/MosaicoChan/issues/19) contest video, [#20](https://github.com/proyecto26/MosaicoChan/issues/20) report-back and [#41](https://github.com/proyecto26/MosaicoChan/issues/41) commercial pilot (v1.1) | US-3, US-7, KPIs |
 
 ## Open questions
 
