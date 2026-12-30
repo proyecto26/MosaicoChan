@@ -51,7 +51,7 @@ Put the servos in the shell before the dock. The side walls of the shell have to
 
 ## Checks
 
-Not printed yet, and not run through a slicer. Checked on the models, most of it with [`check_fdm.py`](../src/check_fdm.py), which prints each result and fails if one is out of its limit:
+Printed once; the results are not written up here yet. Checked on the models, most of it with [`check_fdm.py`](../src/check_fdm.py), which prints each result and fails if one is out of its limit:
 
 - Every STL is one closed solid.
 - In cross-sections every 0.2 mm, no layer starts in mid air.

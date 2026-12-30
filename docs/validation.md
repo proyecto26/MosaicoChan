@@ -148,4 +148,4 @@ Two empties drive the movement. `PAN_axis_Z` sits on the pan axis (centre of the
 
 In the bracket the pan servo pocket is 12.46 mm wide for the 12.1 x 23.2 mm SCS0009 body (12.36 mm for the tilt servo), standing, with the output down into the feet; the tilt servo lies above it with its output to the right wall of the shell and a pin into the left wall. The servos are not modelled.
 
-The stored actions `PAN_axis_Z_demo_anim` and `TILT_axis_X_demo_anim` (275 frames) make the README animation `docs/images/mosaicochan_pan_tilt.gif`: pan +-40, tilt +30, +45 and -5, then two combined poses. A triangle overlap test at those poses finds no contact between the head and the feet. The file opens in a still pose: pan 15, tilt 15 (face up).
+The stored actions `PAN_axis_Z_demo_anim` and `TILT_axis_X_demo_anim` (275 frames) made the earlier README animation (replaced by the trailer `docs/images/mosaicochan_trailer.gif`): pan +-40, tilt +30, +45 and -5, then two combined poses. A triangle overlap test at those poses finds no contact between the head and the feet. The file opens in a still pose: pan 15, tilt 15 (face up).
