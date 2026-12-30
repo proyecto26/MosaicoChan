@@ -6,20 +6,20 @@ A [Stack-chan](https://github.com/stack-chan/stack-chan) style desktop robot bui
 
 Download `docs/index.html` and open it in your browser. Scroll to take the robot apart on the desk and build it again in ten steps, pick a part to see its print file, turn the head, or download a SolveSpace ZIP with the current pose. The page works offline.
 
-![MosaicoChan turning its head left and right and tilting it up and down: Blender render of the printed parts](docs/images/mosaicochan_pan_tilt.gif)
+[![MosaicoChan trailer: the robot smiles, comes apart into its printed parts on a cutting mat, changes filament color and is built again step by step](docs/images/mosaicochan_trailer.gif)](https://youtu.be/OxT5_NcI3DI)
 
-*Blender render of the parts to print (dock, shell, feet and the two bracket halves) with the ESP-Mosaico enclosure, turning on the pan servo axis and tilting from -5 to +45 degrees, the range checked for collisions. The Blender file is [`case/docs/mosaicochan_assembly.blend`](case/docs/mosaicochan_assembly.blend). The ESP-Mosaico model is the official enclosure without its display, so the module looks open.*
+*The trailer, filmed frame by frame in the 3D viewer above. [Watch it with sound on YouTube](https://youtu.be/OxT5_NcI3DI). The head pans freely and tilts from -5 to +45 degrees, the range checked for collisions in [docs/validation.md](docs/validation.md).*
 
 | | | |
 | --- | --- | --- |
 | ![3/4 front view from the left](docs/images/photos/front_left.jpg) | ![3/4 front view from the right, with the mosaico-chan engraving](docs/images/photos/front_right.jpg) | ![Side view](docs/images/photos/side.jpg) |
 | ![Back view, open shell with the servo bracket](docs/images/photos/back.jpg) | ![Head tilted up 30 degrees](docs/images/photos/tilt30.jpg) | ![Head turned 40 degrees](docs/images/photos/pan40.jpg) |
 
-*Below: AI-generated photos, not real ones: nothing has been printed yet. Codex made each one from a CAD render of the full assembly, used for the geometry, product images of the ESP-Mosaico, used for the module in its black version, and an earlier concept photo, used only for the setting and light. The screen face and the desk are invented, and the pin labels on the module are not legible. The exact geometry is in the drawing below and in [docs/validation.md](docs/validation.md).*
+*Below: AI-generated photos, not real ones. Codex made each one from a CAD render of the full assembly, used for the geometry, product images of the ESP-Mosaico, used for the module in its black version, and an earlier concept photo, used only for the setting and light. The screen face and the desk are invented, and the pin labels on the module are not legible. The exact geometry is in the drawing below and in [docs/validation.md](docs/validation.md).*
 
 ![MosaicoChan head assembly, CAD drawing](case/docs/assembly.png)
 
-> **Status: v0.2, not printed or assembled yet.** The dock was modelled from measurements of the official ESP-Mosaico enclosure and the Stack-chan shell. Expect to adjust tolerances after the first print. See [what is verified](#what-is-verified-and-what-is-not).
+> **Status: v0.2, printed.** The dock was modelled from measurements of the official ESP-Mosaico enclosure and the Stack-chan shell. The results of the first print are not written up here yet. See [what is verified](#what-is-verified-and-what-is-not).
 
 ## How it works
 
@@ -88,7 +88,7 @@ Verified in CAD:
 - The full robot (feet, bracket, shell, dock and a Mosaico block) has no interference at rest, pans freely and tilts from -5 to +45 degrees without collision. With servos modelled from the Feetech drawing, +40 is a safer upper limit. Details, masses and renders in [docs/validation.md](docs/validation.md).
 
 Not verified yet:
-- No part has been printed. Fit, magnet strength and header alignment are untested.
+- The parts have been printed, but the results for fit, magnet strength and header alignment are not recorded here yet.
 - The v0.2 magnet pockets are 0.62 mm off the official magnet position to fit a common magnet size. The hold with a 10 x 5 x 3 mm magnet behind 1.3 mm of plastic is untested.
 - Which side is H1 (the dock assumes the viewer's right) and the pin 1 position. Check with a multimeter before applying power. The dock can be mirrored with one parameter.
 - Whether the 3.3 V pin can supply the PN532 while it transmits.
@@ -96,7 +96,7 @@ Not verified yet:
 
 ## Roadmap
 
-- [ ] Print and test the dock, then tune clearances
+- [ ] Test the printed dock, then tune clearances
 - [ ] Sensor carrier for the PN532. The shell is open at the back and Stack-chan hangs its battery backpack on the bracket, so the carrier will hook onto the bracket the same way. It needs a printed bracket to check the fit
 - [ ] Shell variant with a top window for the APDS-9960
 - [ ] Battery base under the feet for the 18650, charger and switch
