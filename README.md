@@ -6,7 +6,11 @@ A [Stack-chan](https://github.com/stack-chan/stack-chan) style desktop robot bui
 
 Download `docs/index.html` and open it in your browser. Scroll to take the robot apart on the desk and build it again in ten steps, pick a part to see its print file, turn the head, or download a SolveSpace ZIP with the current pose. The page works offline.
 
-[![MosaicoChan trailer: the robot smiles, comes apart into its printed parts on a cutting mat, changes filament color and is built again step by step](docs/images/mosaicochan_trailer.gif)](https://youtu.be/OxT5_NcI3DI)
+<div align="center">
+  
+  [![MosaicoChan trailer: the robot smiles, comes apart into its printed parts on a cutting mat, changes filament color and is built again step by step](docs/images/mosaicochan_trailer.gif)](https://youtu.be/OxT5_NcI3DI)
+
+</div>
 
 *The trailer, filmed frame by frame in the 3D viewer above. [Watch it with sound on YouTube](https://youtu.be/OxT5_NcI3DI). The head pans freely and tilts from -5 to +45 degrees, the range checked for collisions in [docs/validation.md](docs/validation.md).*
 
