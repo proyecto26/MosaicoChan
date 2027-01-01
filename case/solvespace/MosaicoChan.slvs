@@ -118,7 +118,7 @@ Param.val=16.5000000000000000
 AddParam
 
 Param.h.v.=80040002
-Param.val=-4.7000000000000002
+Param.val=-5.0000000000000000
 AddParam
 
 Param.h.v.=80040003
@@ -232,7 +232,7 @@ Param.val=41.1000000000000014
 AddParam
 
 Param.h.v.=80070002
-Param.val=23.0000000000000000
+Param.val=28.5000000000000000
 AddParam
 
 Param.h.v.=80070003

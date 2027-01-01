@@ -11,10 +11,11 @@ PIVOT = SEAT + 28.1  # tilt axis
 PARTS = [
     ("feet", STACK + "feet_SCS0009.stl", (0, 0, 0), (0, 0, 0)),
     ("front-bracket", STACK + "bracket_SCS0009_f.stl", (.7, SEAT, -4.7), (24, 12, 0)),
-    ("back-bracket", STACK + "bracket_SCS0009_b.stl", (.7, SEAT, -4.7), (34, 12, -14)),
+    # 0.3 mm behind the front half, where it closes over the ears of the servos
+    ("back-bracket", STACK + "bracket_SCS0009_b.stl", (.7, SEAT, -5), (34, 12, -14)),
     ("shell", "../shell_mosaicochan.stl", (.7, HEAD, 17.5), (12, 44, -58)),
     ("magnetic-dock", "Dock.slvs", (.7, HEAD, 17.5), (-14, 33, 26)),
-    ("module", "Module.slvs", (.7, HEAD, 23), (-25, 35, 54)),
+    ("module", "Module.slvs", (.7, HEAD, 28.5), (-25, 35, 60)),
 ]
 
 def pose(pan, tilt, exploded=False):

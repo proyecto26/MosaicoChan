@@ -110,7 +110,7 @@ Group.impFileRel=../third_party/stack-chan/bracket_SCS0009_b.stl
 AddGroup
 
 Param.h.v.=80040000
-Param.val=-2.4848706553434501
+Param.val=-2.6777069382494116
 AddParam
 
 Param.h.v.=80040001
@@ -118,7 +118,7 @@ Param.val=16.5000000000000000
 AddParam
 
 Param.h.v.=80040002
-Param.val=-4.0503602094397744
+Param.val=-4.2801735423754677
 AddParam
 
 Param.h.v.=80040003
@@ -224,15 +224,15 @@ Group.impFileRel=Module.slvs
 AddGroup
 
 Param.h.v.=80070000
-Param.val=14.4645286093423735
+Param.val=17.5262158050876771
 AddParam
 
 Param.h.v.=80070001
-Param.val=53.0689110867544684
+Param.val=55.8189110867544684
 AddParam
 
 Param.h.v.=80070002
-Param.val=16.1491472565632179
+Param.val=19.7979239714923771
 AddParam
 
 Param.h.v.=80070003

@@ -1,15 +1,20 @@
-"""MosaicoChan dock v0.2
+"""MosaicoChan dock v0.5
 
 A front plate that replaces the M5Stack core on a Stack-chan v0 shell
 (shell_SCS0009) and holds an ESP-Mosaico instead:
 
-  * 2 magnets (10 x 5 x 3 mm, a size that is easy to buy) behind a 1.3 mm
-    skin, over the position the official ESP-Mosaico battery base uses.
-    The pocket also takes two stacked 10 x 5 x 2 or one 10 x 4 x 4.
-  * An "ear" on the right side that hides a 2x10 right-angle pin header.
-    The Mosaico slides onto it from the left, so power, servo UART and I2C
-    all go through the right module slot (H1) with no visible cable.
-  * 4 captive M3 nuts on the Stack-chan shell screw pattern.
+  * Four 10 x 5 x 3 mm blocks that STAND on their small face, one behind each
+    corner magnet of the Mosaico, 3 mm sideways and 5 mm up and down. That is how
+    loose blocks settle on the back of the module. Laid flat or turned diagonal
+    they get pushed off. The lugs of the shell close the pockets.
+  * Rails for the four screw heads that stick out of the back of the Mosaico.
+    They let it sit flat and guide the slide, so there are no lips around it:
+    the USB-C port is free and a second Mosaico can join on the left or on top.
+  * An "ear" on the right side that hides a 2x10 right-angle pin header, and a
+    window behind it. The header is plugged into the Mosaico by hand, wires
+    already soldered. Then both lie flat on the plate and slide into the ear.
+  * The M3 screws of the Stack-chan shell cut their own thread in the plate.
+  * A bay in the back with room for the wires or a small board.
 
 Coordinates (same frame as the Stack-chan shell STEP):
   X: left/right, +X is the viewer's right when looking at the face
@@ -27,58 +32,62 @@ import cadquery as cq
 SHELL_W = 54.0            # shell outer width and height
 SHELL_R = 5.0             # shell outer corner radius
 M3_PITCH = 21.86          # M3 hole offset from centre (both axes)
-TAB_X = (15.6, 27.5)      # 1 mm alignment tabs on the shell front corners.
-TAB_Z = (19.2, 27.5)      # The relief runs out to the plate edge, no thin rim
+TAB_IN = 24.3             # the shell has 1 mm alignment tabs along its front corners, from
+TAB_X, TAB_Z = 15.6, 19.2  # here outwards. The relief is an L that leaves the screw its thread,
+TAB_CORNER = 1.6          # with this much cut off its corner, because the tabs are round there
 TAB_DEPTH = 1.2
 TAB_RELIEF = True         # False leaves the back flat (FDM set, whose shell has no tabs)
 
 # ESP-Mosaico (measured on the official enclosure STL)
 MOS_W = 44.9              # width and height
 MOS_T = 11.1              # thickness
-PIN_ROWS_FROM_BACK = (2.23, 4.77)   # header rows, distance from the back face
-PIN_SPAN = 25.4           # 10 pins at 2.54 mm
 
 # Dock plate
-T = 5.5                   # plate thickness
-SKIN = 1.3                # plastic left between magnet and Mosaico
-FIT = 0.2                 # clearance around the Mosaico
+T = 11.0                  # plate thickness: a 10 mm block, the skin and 0.2 mm of play
+SKIN = 0.8                # plastic between magnet and Mosaico (0.65 in the official battery base)
+BEVEL = 2.0               # front edge of the plate, only for looks
+FIT = 0.2                 # gap between the Mosaico and the ear, where it stops
 
-# Magnets, mid left / mid right. The official battery base has its magnets
-# centred at X = 18.92. The pocket is 0.62 mm further in so that a 5 mm wide
-# magnet still leaves a 1.3 mm wall to the wire slot.
-MAG_X = 18.3
-MAG_SIZE = (5.2, 10.4)    # pocket in X and Z for a 10 x 5 mm magnet
-MAG_T = 3.0               # magnet thickness; the pocket is T - SKIN deep
+# Screws of the Mosaico: place from the official back cover, whose seats are 3.5 mm wide.
+# On photos the heads are about 3.1 mm wide and 1 mm proud.
+HEAD_X, HEAD_Z = 18.72, 15.04
+RAIL_W = 4.0
+RAIL_DEPTH = 1.6
+SLIDE = 8.0               # the Mosaico goes on this far to the left and slides in
 
-# M3 nut traps (front face, hidden under the Mosaico)
-M3_CLEAR = 3.4
-NUT_AF = 5.7              # across flats, M3 nut is 5.5
-NUT_DEPTH = 2.7
+# Magnets of the Mosaico: 4 x 4 x 4 mm in the corners, about (19.4, 19.5) from the centre.
+# Official parts that meet them: back cover (19.14, 19.33), charging holder (19.13, 19.13),
+# battery base (19.23, 19.23). The M3 screw of the shell is just outside, at 21.86, and the
+# rail just inside. The pocket goes between both, 1.4 mm further in and 0.8 mm further up.
+MAG_X, MAG_Z = 18.0, 20.3
+MAG_SIZE = (3.2, 5.2)     # pocket: across, up and down. The third side, 10 mm, is the depth
 
-# Guide lips above and below the Mosaico. They stay under 2.2 mm so the
-# USB-C port and the buttons on the bottom edge remain free.
-LIP_H = 1.8
-LIP_T = 1.8
-LIP_HALF_LEN = 14.0
-USB_GAP = 0.0             # gap in the middle of the bottom lip for a USB-C plug (FDM)
+# The M3 x 10 screws from the shell cut their thread in this hole. Minor
+# diameter of M3 is 2.46.
+M3_TAP = 2.6
+M3_DEPTH = 8.5            # blind, the front stays closed
 
 # Ear with the 2x10 right-angle header (plugs into the right slot, H1)
 EAR_HALF_Z = 15.0
 EAR_CAV_HALF_Z = 13.5
 EAR_X_IN = MOS_W / 2 + FIT          # 22.65, also the X stop for the Mosaico
-EAR_CAV_X_OUT = 30.2
-EAR_WALL = 1.4
+EAR_CAV_X_OUT = 30.6      # the outer row of tails is at 29.34, or FIT further out when the Mosaico is pushed
+                          # until it stops. That leaves room for joints 1.8 mm wide
+EAR_WALL = 1.2
 EAR_TOP = 8.2             # ear height above the plate front face
 EAR_ROOF = 1.4
 EAR_CHAMFER = 0.0         # 45 degree chamfer under the ear roof, shortens the bridge (FDM)
-SLOT_X_IN = 22.2          # wire slot starts just under the Mosaico edge
-SLOT_X_THROUGH = 24.8     # through part ends before the shell side wall
-POCKET_DEPTH = 4.0        # blind part of the slot, for the header tails
-SLOT_BEVEL = None         # (X, Y) bevel on the inner edge of the wire slot. The bent
-                          # tails of the header pass over it on the way in (FDM)
+WINDOW_X = (17.0, 24.8)   # open through the plate. The inner edge is where the tails of the
+                          # header are when the Mosaico goes on, the outer one the shell wall
+POCKET_DEPTH = 5.0        # blind part under the ear: tails up to 3.2 mm, solder and wires
+
+# Bay in the back. The brackets stay at least 4.1 mm behind the plate at any tilt.
+BAY = (30.5, 44.0)        # width, height
+BAY_WALL = 2.6            # plate left in front of it, 1.0 under the rails
+BAY_CHAMFER = 0.0         # 45 degree chamfer around its floor, shortens the bridge (FDM)
 
 POGO_WINDOW = False       # optional slot over the 7 rear pads (future use)
-POGO_Z = 15.3
+POGO_Z = -15.3            # same side as the USB-C port
 POGO_HALF_X = 9.5
 POGO_W = 3.2
 
@@ -106,63 +115,51 @@ def build():
 
     # --- plate
     dock = rounded_plate(half, SHELL_R, front, 0)
+    if BEVEL:
+        dock = dock.faces("<Y").edges().chamfer(BEVEL)
 
     # --- ear block (outer)
-    ear_x_out = EAR_CAV_X_OUT + EAR_WALL
-    ear = box(EAR_X_IN, ear_x_out, front - EAR_TOP, 0, -EAR_HALF_Z, EAR_HALF_Z)
-    ear = ear.edges("|Y").edges(">X").fillet(2.0)
-    dock = dock.union(ear)
-
-    # --- guide lips
-    lip_z0 = MOS_W / 2 + FIT
-    for s in (+1, -1):
-        z0, z1 = sorted((s * lip_z0, s * (lip_z0 + LIP_T)))
-        dock = dock.union(box(-LIP_HALF_LEN, LIP_HALF_LEN, front - LIP_H, front, z0, z1))
-    if USB_GAP:
-        dock = dock.cut(box(-USB_GAP / 2, USB_GAP / 2, front - LIP_H, front,
-                            -lip_z0 - LIP_T, -lip_z0))
+    ear = box(EAR_X_IN, EAR_CAV_X_OUT + EAR_WALL, front - EAR_TOP, 0, -EAR_HALF_Z, EAR_HALF_Z)
+    dock = dock.union(ear.edges("|Y").edges(">X").fillet(2.0))
 
     # --- ear cavity for the header body (open towards the Mosaico)
-    cavity = box(EAR_X_IN - 1.0, EAR_CAV_X_OUT,
-                 front - (EAR_TOP - EAR_ROOF), front,
+    cavity = box(EAR_X_IN - 1.0, EAR_CAV_X_OUT, front - (EAR_TOP - EAR_ROOF), front,
                  -EAR_CAV_HALF_Z, EAR_CAV_HALF_Z)
     if EAR_CHAMFER:
-        cavity = (cavity.faces("<Y").edges("|X or >X").chamfer(EAR_CHAMFER))
+        cavity = cavity.faces("<Y").edges("|X or >X").chamfer(EAR_CHAMFER)
     dock = dock.cut(cavity)
-    # --- blind pocket for the header tails
-    dock = dock.cut(box(SLOT_X_IN, EAR_CAV_X_OUT, front, front + POCKET_DEPTH,
+    # --- room for the header tails, and the window the wires go through
+    dock = dock.cut(box(WINDOW_X[0], EAR_CAV_X_OUT, front, front + POCKET_DEPTH,
                         -EAR_CAV_HALF_Z, EAR_CAV_HALF_Z))
-    # --- through slot: wires drop into the shell here
-    dock = dock.cut(box(SLOT_X_IN, SLOT_X_THROUGH, front, 0,
-                        -EAR_CAV_HALF_Z, EAR_CAV_HALF_Z))
-    if SLOT_BEVEL:
-        bx, by = SLOT_BEVEL
-        dock = dock.cut(cq.Workplane("XY").polyline([(SLOT_X_IN - bx, front), (SLOT_X_IN, front), (SLOT_X_IN, front + by)])
-                        .close().extrude(2 * EAR_CAV_HALF_Z).translate((0, 0, -EAR_CAV_HALF_Z)))
+    dock = dock.cut(box(*WINDOW_X, front, 0, -EAR_CAV_HALF_Z, EAR_CAV_HALF_Z))
 
-    # --- magnet pockets, inserted from the back
-    for s in (+1, -1):
-        cx = s * MAG_X
-        dock = dock.cut(box(cx - MAG_SIZE[0] / 2, cx + MAG_SIZE[0] / 2,
-                            front + SKIN, 0,
-                            -MAG_SIZE[1] / 2, MAG_SIZE[1] / 2))
+    # --- bay with room for the wires or a small board
+    bay = box(-BAY[0] / 2, BAY[0] / 2, front + BAY_WALL, 0, -BAY[1] / 2, BAY[1] / 2)
+    if BAY_CHAMFER:
+        bay = bay.faces("<Y").edges().chamfer(BAY_CHAMFER)
+    dock = dock.cut(bay)
 
-    # --- M3 holes with nut traps on the front face
-    for sx in (+1, -1):
-        for sz in (+1, -1):
-            cx, cz = sx * M3_PITCH, sz * M3_PITCH
-            hole = (cq.Workplane("XZ").center(cx, cz).circle(M3_CLEAR / 2)
-                    .extrude(-T).translate((0, front, 0)))
-            nut = (cq.Workplane("XZ").center(cx, cz).polygon(6, NUT_AF / 0.866025)
-                   .extrude(-NUT_DEPTH).translate((0, front, 0)))
-            dock = dock.cut(hole).cut(nut)
+    for sz in (+1, -1):
+        for sx in (+1, -1):
+            # --- rail for a screw head, from where the Mosaico goes on to where it stays
+            x0 = max(sx * HEAD_X - SLIDE - RAIL_W / 2, -half)
+            dock = dock.cut(box(x0, sx * HEAD_X + RAIL_W / 2, front, front + RAIL_DEPTH,
+                                sz * HEAD_Z - RAIL_W / 2, sz * HEAD_Z + RAIL_W / 2))
 
-    # --- reliefs for the 1 mm alignment tabs of the shell (back face)
-    for sx in (+1, -1) if TAB_RELIEF else ():
-        for sz in (+1, -1):
-            x0, x1 = sorted((sx * TAB_X[0], sx * TAB_X[1]))
-            z0, z1 = sorted((sz * TAB_Z[0], sz * TAB_Z[1]))
-            dock = dock.cut(box(x0, x1, -TAB_DEPTH, 0, z0, z1))
+            # --- pocket for a standing block, open at the back
+            cx, cz = sx * MAG_X, sz * MAG_Z
+            dock = dock.cut(box(cx - MAG_SIZE[0] / 2, cx + MAG_SIZE[0] / 2, front + SKIN, 0,
+                                cz - MAG_SIZE[1] / 2, cz + MAG_SIZE[1] / 2))
+            # --- hole the M3 screw threads into
+            dock = dock.cut(cq.Workplane("XZ").center(sx * M3_PITCH, sz * M3_PITCH)
+                            .circle(M3_TAP / 2).extrude(M3_DEPTH))
+
+            # --- relief for the 1 mm alignment tabs of the shell (back face)
+            if TAB_RELIEF:
+                a, b, out = TAB_IN, TAB_IN - TAB_CORNER, half + .5
+                ell = [(TAB_X, a), (b, a), (a, b), (a, TAB_Z), (out, TAB_Z), (out, out), (TAB_X, out)]
+                dock = dock.cut(cq.Workplane("XZ").polyline([(sx * x, sz * z) for x, z in ell]).close()
+                                .extrude(TAB_DEPTH))
 
     # --- optional window over the rear pogo pads
     if POGO_WINDOW:
