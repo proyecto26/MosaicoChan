@@ -3,7 +3,8 @@
 
 Copies firmware/boards/mosaicochan into main/boards/proyecto26/mosaicochan and
 registers it in main/Kconfig.projbuild and main/CMakeLists.txt, right after the
-ESP-Mosaico board it is based on. It also adds the offline start to
+ESP-Mosaico board it is based on, with the driver of the pulse counter that the
+neck reads its button with. It also adds the offline start to
 main/application.cc: on this board, with no update server set, the robot
 contacts no outside server and starts no protocol. Safe to run again: the copy
 is refreshed and each change is only added once.
@@ -35,6 +36,8 @@ CMAKE_ENTRY = (
     "    set(BUILTIN_ICON_FONT font_material_symbols_30_4)\n"
     "    set(DEFAULT_EMOJI_COLLECTION noto-color-emoji_64)\n"
 )
+REQUIRES_ANCHOR = 'set(MAIN_PRIV_REQUIRES_EXTRA "")\n'
+REQUIRES_ENTRY = "list(APPEND MAIN_PRIV_REQUIRES_EXTRA esp_driver_pcnt)\n"
 
 
 # The board sets CONFIG_OTA_URL to "" (config.json), so a build has no default
@@ -107,6 +110,7 @@ def main() -> None:
 
     insert_once(main_dir / "Kconfig.projbuild", KCONFIG_ANCHOR, KCONFIG_ENTRY, after=True)
     insert_once(main_dir / "CMakeLists.txt", CMAKE_ANCHOR, CMAKE_ENTRY, after=False)
+    insert_once(main_dir / "CMakeLists.txt", REQUIRES_ANCHOR, REQUIRES_ENTRY, after=True)
     insert_once(main_dir / "application.cc", APP_ANCHOR, APP_ENTRY, after=False)
     insert_once(main_dir / "application.cc", ASSETS_ANCHOR, ASSETS_ENTRY, after=True)
     print(f"Added {BOARD_DIR} as CONFIG_{SYMBOL}")

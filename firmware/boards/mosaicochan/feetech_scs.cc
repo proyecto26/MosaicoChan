@@ -5,7 +5,8 @@
  * Feetech SCS0009 datasheet. No code from the GPLv3 SCServo_lib is used.
  *
  * Copied from xiaozhi-esp32 main/boards/m5stack/stackchan (MIT, necobit, see
- * feetech_scs_LICENSE.txt). MosaicoChan adds the echo check in finish_tx().
+ * feetech_scs_LICENSE.txt). MosaicoChan adds the echo check in finish_tx(), the
+ * waits in whole ticks, and the calls under "Added by MosaicoChan" in the header.
  */
 #include "feetech_scs.h"
 #include <freertos/FreeRTOS.h>
@@ -37,12 +38,11 @@ constexpr uint8_t INST_WRITE = 0x03;
 constexpr uint16_t HARD_POS_MAX = 1023;
 constexpr int16_t  HARD_PWM_ABS_MAX = 1023;
 
-// Bus response timeout. 1 Mbps × 8 bytes ≈ 80 µs; 20 ms is plenty.
-constexpr TickType_t RX_TIMEOUT = pdMS_TO_TICKS(20);
-
-// Our own frame comes back almost at once (about 10 us per byte at 1 Mbps).
-// One tick is the shortest wait FreeRTOS can give.
-constexpr TickType_t ECHO_TIMEOUT = pdMS_TO_TICKS(10) > 0 ? pdMS_TO_TICKS(10) : 1;
+// Everything on this bus takes well under a millisecond: a frame, its echo and the
+// answer. FreeRTOS counts a wait in ticks, 10 ms each in this build, and the first
+// one may end at any moment. So a wait of one tick can be over before the bytes
+// are there, and two are the shortest that always work. They take 10 to 20 ms.
+constexpr TickType_t TIMEOUT = std::max<TickType_t>(pdMS_TO_TICKS(20), 2);
 
 uint8_t calc_checksum(const uint8_t* buf, size_t len)
 {
@@ -83,7 +83,7 @@ void FeetechScs::begin(uart_port_t uart, int baud, int tx_pin, int rx_pin, bool 
 
 int FeetechScs::finish_tx(const uint8_t* sent, size_t n)
 {
-    if (uart_wait_tx_done(_uart, pdMS_TO_TICKS(100)) != ESP_OK) return -1;
+    if (uart_wait_tx_done(_uart, TIMEOUT) != ESP_OK) return -1;
     if (!_echo) return 0;
 
     // MosaicoChan's dock joins TX to the data line through 1 kOhm and wires
@@ -91,9 +91,10 @@ int FeetechScs::finish_tx(const uint8_t* sent, size_t n)
     // Dropping them by count alone would hide a collision, so compare them.
     uint8_t echo[16];
     if (n > sizeof(echo)) return -1;
-    int got = uart_read_bytes(_uart, echo, n, ECHO_TIMEOUT);
+    int got = uart_read_bytes(_uart, echo, n, TIMEOUT);
     if (got != (int)n || std::memcmp(echo, sent, n) != 0) {
-        ESP_LOGW(TAG, "bad echo: got %d of %u bytes", got, (unsigned)n);
+        // The neck asks all the time, so a loose wire would flood the log.
+        ESP_LOGD(TAG, "bad echo: got %d of %u bytes", got, (unsigned)n);
         return -1;
     }
     return 0;
@@ -106,7 +107,7 @@ int FeetechScs::write_reg(uint8_t id, uint8_t addr, const uint8_t* data, uint8_t
     // 0xFF 0xFF ID LEN INST ADDR PARAMS... CHK
     // LEN = (ADDR + PARAMS + CHK + INST) -> = n + 3
     uint8_t buf[16];
-    if (static_cast<size_t>(n) + 7 > sizeof(buf)) return -1;  // safety bound — we never write more than 6 params
+    if (static_cast<size_t>(n) + 7 > sizeof(buf)) return -1;  // safety bound — we never write more than 8 params
 
     buf[0] = 0xFF;
     buf[1] = 0xFF;
@@ -133,7 +134,7 @@ int FeetechScs::write_reg(uint8_t id, uint8_t addr, const uint8_t* data, uint8_t
     if (id == 0xFE) return 0;
 
     uint8_t reply[6] = {};
-    int got          = uart_read_bytes(_uart, reply, sizeof(reply), RX_TIMEOUT);
+    int got          = uart_read_bytes(_uart, reply, sizeof(reply), TIMEOUT);
     if (got != (int)sizeof(reply))                  return -1;
     if (reply[0] != 0xFF || reply[1] != 0xFF)       return -1;
     if (reply[2] != id)                             return -1;
@@ -169,7 +170,7 @@ int FeetechScs::read_reg(uint8_t id, uint8_t addr, uint8_t n, uint8_t* out)
     const size_t reply_len = 6u + n;
     uint8_t reply[16] = {};
     if (reply_len > sizeof(reply)) return -1;
-    int got = uart_read_bytes(_uart, reply, reply_len, RX_TIMEOUT);
+    int got = uart_read_bytes(_uart, reply, reply_len, TIMEOUT);
     if (got != (int)reply_len)                            return -1;
     if (reply[0] != 0xFF || reply[1] != 0xFF)             return -1;
     if (reply[2] != id)                                   return -1;
@@ -231,6 +232,34 @@ int FeetechScs::ReadToqueEnable(uint8_t id)
     uint8_t b;
     if (read_reg(id, REG_TORQUE_ENABLE, 1, &b) != 0) return -1;
     return b;
+}
+
+int FeetechScs::ReadStatus(uint8_t id, Status& out)
+{
+    // Torque enable, register 41, goal position and move time. Big-endian, as in WritePos.
+    uint8_t b[6];
+    if (read_reg(id, REG_TORQUE_ENABLE, sizeof(b), b) != 0) return -1;
+    const int position = ReadPos(id);
+    if (position < 0) return -1;
+    out = {b[0], b[1], static_cast<uint16_t>((b[2] << 8) | b[3]),
+           static_cast<uint16_t>((b[4] << 8) | b[5]), static_cast<uint16_t>(position)};
+    return 0;
+}
+
+int FeetechScs::WriteGoal(uint8_t id, uint16_t position)
+{
+    position = std::min(position, HARD_POS_MAX);
+    const uint8_t params[2] = {static_cast<uint8_t>(position >> 8),
+                               static_cast<uint8_t>(position & 0xFF)};
+    return write_reg(id, REG_GOAL_POSITION_L, params, sizeof(params));
+}
+
+int FeetechScs::HoldAt(uint8_t id, uint16_t position, uint8_t reg_41)
+{
+    position = std::min(position, HARD_POS_MAX);
+    const uint8_t params[4] = {1, reg_41, static_cast<uint8_t>(position >> 8),
+                               static_cast<uint8_t>(position & 0xFF)};
+    return write_reg(id, REG_TORQUE_ENABLE, params, sizeof(params));
 }
 
 int FeetechScs::SwitchMode(uint8_t id, uint8_t mode)

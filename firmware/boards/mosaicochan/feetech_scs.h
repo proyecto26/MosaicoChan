@@ -61,6 +61,24 @@ public:
     // sign per the SCS0009 spec. SwitchMode(id, 1) must be called first.
     int WritePWM(uint8_t id, int16_t pwm);
 
+    // ---- Added by MosaicoChan ---------------------------------------------
+    // What the servo has in its registers and where it is. Positions are 0..1023.
+    struct Status {
+        uint8_t  torque;
+        uint8_t  reg_41;  // between torque and goal, and no document names it
+        uint16_t goal;
+        uint16_t time_ms;
+        uint16_t position;
+    };
+    // Returns 0 on success, -1 when the servo did not answer both reads.
+    int ReadStatus(uint8_t id, Status& out);
+    // Only the goal position. WritePos sends the move time and the speed as well.
+    int WriteGoal(uint8_t id, uint16_t position);
+    // Torque on and goal position in one frame, and nothing after them. With two frames,
+    // a servo that loses its power in between would switch its torque on with another
+    // goal. The frame runs over register 41, so that has to be what the servo has there.
+    int HoldAt(uint8_t id, uint16_t position, uint8_t reg_41);
+
 private:
     uart_port_t _uart  = UART_NUM_1;
     bool        _ready = false;
