@@ -7,7 +7,6 @@
 #include "application.h"
 #include "backlight.h"
 #include "bq27220.h"
-#include "button.h"
 #include "codecs/es8311_audio_codec.h"
 #include "config.h"
 #include "display/lcd_display.h"
@@ -27,6 +26,7 @@
 
 #include <driver/gpio.h>
 #include <driver/i2c_master.h>
+#include <driver/pulse_cnt.h>
 #include <driver/spi_master.h>
 #include <esp_check.h>
 #include <esp_efuse.h>
@@ -43,6 +43,7 @@
 #include <algorithm>
 #include <cstdlib>
 #include <cstring>
+#include <utility>
 
 #define TAG "MosaicoChan"
 #define LCD_OPCODE_WRITE_CMD (0x02ULL)
@@ -148,38 +149,43 @@ static const co5300_lcd_init_cmd_t kCo5300InitCommands[] = {
 
 }  // namespace
 
-class MosaicoBacklight : public Backlight {
-public:
-    MosaicoBacklight(esp_lcd_panel_io_handle_t panel_io, Display* display)
-        : panel_io_(panel_io), display_(display) {}
-
-protected:
-    void SetBrightnessImpl(uint8_t brightness) override {
-        DisplayLockGuard lock(display_);
-        const uint8_t data[] = {static_cast<uint8_t>((255 * brightness) / 100)};
-        const int command = (0x51 << 8) | (LCD_OPCODE_WRITE_CMD << 24);
-        ESP_ERROR_CHECK_WITHOUT_ABORT(
-            esp_lcd_panel_io_tx_param(panel_io_, command, data, sizeof(data)));
-    }
-
-private:
-    esp_lcd_panel_io_handle_t panel_io_;
-    Display* display_;
-};
-
 class MosaicoDisplay : public SpiLcdDisplay {
 public:
     using SpiLcdDisplay::SpiLcdDisplay;
 
-    void ShowMissingServos() {
-        // Wi-Fi notifications and the final status share the top bar. Keep the
-        // boot warning below it so both remain readable while the board connects.
+    // Gets the number of the question that a person can read from now on, or 0 when they can read
+    // none. Runs while the display is locked.
+    std::function<void(uint32_t)> on_question;
+
+    // What the neck has to tell the person next to it, or nothing with an empty text. question is
+    // the number of what it asks them, or 0.
+    void ShowNeckNotice(const std::string& text, uint32_t question) {
         DisplayLockGuard lock(this);
         if (!lock || top_bar_ == nullptr) return;
-        auto* warning = lv_label_create(lv_obj_get_screen(top_bar_));
-        lv_label_set_text(warning, "Head servos not found");
-        lv_obj_align(warning, LV_ALIGN_TOP_MID, 0, DISPLAY_HEIGHT / 6);
-        lv_obj_delete_delayed(warning, 10000);
+        if (neck_notice_ == nullptr) {
+            neck_notice_ = lv_label_create(lv_obj_get_screen(top_bar_));
+            lv_obj_set_style_text_align(neck_notice_, LV_TEXT_ALIGN_CENTER, 0);
+            // Wi-Fi notifications and the final status share the top bar. Keep this
+            // below it so both remain readable while the board connects.
+            lv_obj_align(neck_notice_, LV_ALIGN_TOP_MID, 0, DISPLAY_HEIGHT / 6);
+            const auto note_drawn = [](lv_event_t* event) {
+                static_cast<MosaicoDisplay*>(lv_event_get_user_data(event))->NoteDrawn();
+            };
+            lv_display_add_event_cb(display_, note_drawn, LV_EVENT_REFR_READY, this);
+        }
+        // Once more if the panel did not get it.
+        if (!is_drawn_ || text != lv_label_get_text(neck_notice_)) {
+            lv_label_set_text(neck_notice_, text.c_str());
+            is_drawn_ = false;
+        }
+        question_ = question;
+        TellQuestion();
+    }
+
+    // Whether the screen has any light. The caller has locked the display.
+    void NoteLight(bool is_lit) {
+        is_lit_ = is_lit;
+        TellQuestion();
     }
 
     void SetupUI() override {
@@ -199,6 +205,47 @@ public:
         lv_obj_set_style_pad_left(top_bar_, DISPLAY_TOP_BAR_HORIZONTAL_INSET, 0);
         lv_obj_set_style_pad_right(top_bar_, DISPLAY_TOP_BAR_HORIZONTAL_INSET, 0);
     }
+
+private:
+    // LVGL is done, but the last part of the picture may still be on its way to the panel. A
+    // command waits for that, and this one does nothing else.
+    void NoteDrawn() {
+        if (is_drawn_) return;
+        constexpr int kNop = LCD_OPCODE_WRITE_CMD << 24;
+        is_drawn_ = esp_lcd_panel_io_tx_param(panel_io_, kNop, nullptr, 0) == ESP_OK;
+        TellQuestion();
+    }
+
+    void TellQuestion() {
+        if (on_question) on_question(is_lit_ && is_drawn_ ? question_ : 0);
+    }
+
+    lv_obj_t* neck_notice_ = nullptr;
+    uint32_t question_ = 0;
+    bool is_drawn_ = false;  // the notice as it is now
+    bool is_lit_ = false;
+};
+
+class MosaicoBacklight : public Backlight {
+public:
+    MosaicoBacklight(esp_lcd_panel_io_handle_t panel_io, MosaicoDisplay* display)
+        : panel_io_(panel_io), display_(display) {}
+
+protected:
+    void SetBrightnessImpl(uint8_t brightness) override {
+        DisplayLockGuard lock(display_);
+        if (!lock) return;
+        const uint8_t data[] = {static_cast<uint8_t>((255 * brightness) / 100)};
+        const int command = (0x51 << 8) | (LCD_OPCODE_WRITE_CMD << 24);
+        if (brightness == 0) display_->NoteLight(false);  // before it gets dark
+        const esp_err_t err = ESP_ERROR_CHECK_WITHOUT_ABORT(
+            esp_lcd_panel_io_tx_param(panel_io_, command, data, sizeof(data)));
+        if (brightness > 0 && err == ESP_OK) display_->NoteLight(true);
+    }
+
+private:
+    esp_lcd_panel_io_handle_t panel_io_;
+    MosaicoDisplay* display_;
 };
 
 class MosaicoChanBoard : public WifiBoard {
@@ -207,7 +254,6 @@ private:
     i2c_bus_handle_t shared_i2c_bus_ = nullptr;
     i2c_master_bus_handle_t i2c_bus_ = nullptr;
     i2c_master_bus_handle_t camera_i2c_bus_ = nullptr;
-    Button ai_button_;
     MosaicoDisplay* display_ = nullptr;
     MosaicoBacklight* backlight_ = nullptr;
     esp_lcd_touch_handle_t touch_ = nullptr;
@@ -219,10 +265,9 @@ private:
     bool touch_recovery_logged_ = false;
     EspVideo* camera_ = nullptr;
     bq27220_handle_t battery_ = nullptr;
-    // The neck. Null when the bus did not come up at all.
+    // The neck, and its reflexes in the last SERVO_NECK_STAGE.
     ServoNeck* neck_ = nullptr;
     NeckReflexes* reflexes_ = nullptr;
-    TaskHandle_t neck_task_ = nullptr;
     HeadSensors head_sensors_;
     bool head_sensors_ready_ = false;
 
@@ -329,18 +374,50 @@ private:
         ESP_LOGI(TAG, "BQ27220 ready: %u mV", bq27220_get_voltage(battery_));
     }
 
-    void InitializeButtons() {
-        ai_button_.OnClick([this]() {
+    // A press that has to wait longer than this does nothing. Nobody expects it any more.
+    static constexpr int64_t kClickIsOldUs = 1000 * 1000;
+    // Nobody reacts as fast as this to a state of the robot, so the press was for the one before.
+    static constexpr int64_t kStateIsNewUs = 300 * 1000;
+
+    // After a short press of the orange button. The robot has been in this state since before the
+    // finger came, and the person wants to change that, now. Runs in the task of the neck.
+    void OnClick(DeviceState state, int64_t clicked_us) {
+        Application::GetInstance().Schedule([this, state, clicked_us]() {
             auto& app = Application::GetInstance();
-            const auto state = app.GetDeviceState();
-            // With no server set the robot stays offline, so the button opens the
-            // setup portal, where the server address is entered.
-            if (state == kDeviceStateStarting ||
-                (state == kDeviceStateIdle && Ota().GetCheckVersionUrl().empty())) {
-                EnterWifiConfigMode();
+            if (app.GetDeviceState() != state ||
+                esp_timer_get_time() - clicked_us > kClickIsOldUs) {
                 return;
             }
-            app.ToggleChatState();
+            switch (state) {
+                case kDeviceStateStarting:
+                    EnterWifiConfigMode();
+                    break;
+                case kDeviceStateIdle:
+                    // With no server set the robot stays offline, so the button opens the
+                    // setup portal, where the server address is entered.
+                    if (Ota().GetCheckVersionUrl().empty()) {
+                        EnterWifiConfigMode();
+                        break;
+                    }
+                    [[fallthrough]];
+                case kDeviceStateNotifying:
+                case kDeviceStateWifiConfiguring:
+                case kDeviceStateAudioTesting:
+                    app.ToggleChatState();
+                    break;
+                // In the other states that would do the same as the calls below, or nothing. But it
+                // looks at the state again a little later, and starts a talk if the robot is idle
+                // by then. These calls never do.
+                case kDeviceStateListening:
+                case kDeviceStateSpeaking:
+                    app.WakeWordInvoke("");  // ends the talk, or what the robot says
+                    break;
+                case kDeviceStateActivating:
+                    app.SetDeviceState(kDeviceStateIdle);
+                    break;
+                default:
+                    break;
+            }
         });
     }
 
@@ -396,6 +473,7 @@ private:
         display_ = new MosaicoDisplay(panel_io, panel, DISPLAY_WIDTH, DISPLAY_HEIGHT,
                                       DISPLAY_OFFSET_X, DISPLAY_OFFSET_Y, DISPLAY_MIRROR_X,
                                       DISPLAY_MIRROR_Y, DISPLAY_SWAP_XY);
+        display_->on_question = [this](uint32_t question) { neck_->Shown(question); };
         backlight_ = new MosaicoBacklight(panel_io, display_);
         backlight_->RestoreBrightness();
     }
@@ -636,45 +714,186 @@ private:
 
     static constexpr int kKeepAxis = -9999;  // StackChan's "leave this axis alone"
 
+    static constexpr bool kNeckMovesByItself = SERVO_NECK_STAGE > 1;
+
+    // The chip counts every press and every release by itself, also while its tasks are busy. What
+    // takes less than a microsecond is noise. At its limit it starts again at 0, and an even limit
+    // keeps the count odd and even in turn. Null if it cannot count. Then the neck still lets go of
+    // its servos, but no press makes it hold them, and none is a click.
+    static pcnt_unit_handle_t CountEdges(gpio_num_t pin) {
+        const pcnt_unit_config_t unit_config = {.low_limit = -1, .high_limit = INT16_MAX - 1};
+        const pcnt_glitch_filter_config_t filter_config = {.max_glitch_ns = 1000};
+        const pcnt_chan_config_t channel_config = {.edge_gpio_num = pin, .level_gpio_num = -1};
+        pcnt_unit_handle_t unit = nullptr;
+        pcnt_channel_handle_t channel = nullptr;
+        const bool counts =
+            pcnt_new_unit(&unit_config, &unit) == ESP_OK &&
+            pcnt_unit_set_glitch_filter(unit, &filter_config) == ESP_OK &&
+            pcnt_new_channel(unit, &channel_config, &channel) == ESP_OK &&
+            pcnt_channel_set_edge_action(channel, PCNT_CHANNEL_EDGE_ACTION_INCREASE,
+                                         PCNT_CHANNEL_EDGE_ACTION_INCREASE) == ESP_OK &&
+            pcnt_unit_enable(unit) == ESP_OK && pcnt_unit_start(unit) == ESP_OK;
+        if (!counts) {
+            ESP_LOGE(TAG, "nothing counts the presses of the button, so they do nothing");
+        }
+        return counts ? unit : nullptr;
+    }
+
+    // Comes before the screen and the rest, because after a restart the servos may still hold the
+    // head, and nobody watches them. This task does. It also does the moves, so that speech, the
+    // face and touch keep running meanwhile.
     void InitializeServoNeck() {
-        neck_ = new ServoNeck();
-        if (!neck_->Begin()) {
-            delete neck_;
-            neck_ = nullptr;
-            ESP_LOGE(TAG, "servo bus did not start; the head will not move");
-            return;
+        ESP_LOGI(TAG, "neck at stage %d", SERVO_NECK_STAGE);
+        const gpio_config_t button_config = {  // it connects the pin to ground
+            .pin_bit_mask = BIT64(AI_BUTTON_GPIO),
+            .mode = GPIO_MODE_INPUT,
+            .pull_up_en = GPIO_PULLUP_ENABLE,
+            .pull_down_en = GPIO_PULLDOWN_DISABLE,
+            .intr_type = GPIO_INTR_DISABLE,
+        };
+        ESP_ERROR_CHECK(gpio_config(&button_config));
+        static const pcnt_unit_handle_t edges = CountEdges(AI_BUTTON_GPIO);
+        static ServoNeck neck([] {
+            ServoNeck::Button button;
+            button.down = gpio_get_level(AI_BUTTON_GPIO) == 0;
+            if (edges != nullptr) pcnt_unit_get_count(edges, &button.edges);
+            return button;
+        });
+        static StackType_t stack[4096];
+        static StaticTask_t task;
+        neck_ = &neck;
+        if (kNeckMovesByItself) {
+            reflexes_ = new NeckReflexes(neck_);
         }
-        if (neck_->servos_found() < 2) {
-            ESP_LOGE(TAG, "only %d of 2 head servos answered on UART%d (TX %d, RX %d)",
-                     neck_->servos_found(), (int)SERVO_UART_NUM, (int)SERVO_TX_PIN,
-                     (int)SERVO_RX_PIN);
-            Application::GetInstance().Schedule([this]() {
-                if (display_ != nullptr) {
-                    display_->ShowMissingServos();
-                }
-            });
-        }
+        xTaskCreateStatic([](void* self) { static_cast<MosaicoChanBoard*>(self)->RunNeck(); },
+                          "servo_neck", sizeof(stack), this, 4, stack, &task);
+    }
 
-        // Tick on its own task. StartMove is non-blocking so speech, the face and
-        // touch keep running while the head moves.
-        xTaskCreate(
-            [](void* self) {
-                auto* board = static_cast<MosaicoChanBoard*>(self);
-                while (true) {
-                    board->neck_->Tick();
-                    vTaskDelay(pdMS_TO_TICKS(ServoNeck::MOTION_TICK_MS));
-                }
-            },
-            "servo_neck", 3072, this, 4, &neck_task_);
-        if (!neck_->StartMove(BOOT_INIT_YAW_DEG, BOOT_INIT_PITCH_DEG, 1500)) {
-            // A servo that did not answer may be holding or not. Leave both
-            // where they are rather than moving one around an unknown one.
-            ESP_LOGW(TAG, "not centring the head: torque is not confirmed on both servos");
+    void RunNeck() {
+        neck_->Begin();
+        if (reflexes_ != nullptr) {
+            reflexes_->Start();
         }
+        NeckNotice notice = NeckNotice::kNone;
+        uint32_t question = 0;
+        bool held = false;
+        DeviceState state = kDeviceStateUnknown;
+        int64_t state_from_us = 0;
+        int64_t looked_us = 0;
+        for (uint32_t step = 0;; ++step) {
+            neck_->Tick();
+            const bool clicked = neck_->TakeClick();
+            const int64_t now_us = esp_timer_get_time();
+            // In as long a time without a look the robot may have begun something, somebody wants
+            // to end it, and it has ended by itself.
+            const bool unseen = now_us - std::exchange(looked_us, now_us) > kStateIsNewUs;
+            const auto now = Application::GetInstance().GetDeviceState();
+            if (now != state || unseen) {
+                state = now;
+                state_from_us = now_us;
+            }
+            if (now_us - state_from_us < kStateIsNewUs) {
+                neck_->IgnorePress();
+            } else if (clicked) {
+                OnClick(state, now_us);
+            }
+            const auto head = neck_->state();
+            // Somebody has just put the head there, so the reflexes go on from that pose.
+            if (head.holding && !held && reflexes_ != nullptr) {
+                reflexes_->NoteCommandedMove(head.yaw, head.pitch);
+            }
+            held = head.holding;
+            // At once when it says something else or asks again, and once a second in any case.
+            if (head.notice != notice || head.question != question ||
+                step % (1000 / ServoNeck::MOTION_TICK_MS) == 0) {
+                notice = head.notice;
+                question = head.question;
+                Application::GetInstance().Schedule([this]() { ShowNeck(); });
+            }
+            vTaskDelay(pdMS_TO_TICKS(ServoNeck::MOTION_TICK_MS));
+        }
+    }
 
-        reflexes_ = new NeckReflexes(neck_);
-        reflexes_->Start();
-        InitializeNeckTools();
+    // Tell the person next to the robot what the neck needs right now. Runs in the main task.
+    void ShowNeck() {
+        const auto head = neck_->state();
+        if (display_ != nullptr) {
+            display_->ShowNeckNotice(NeckText(head), head.question);
+        }
+    }
+
+    static std::string NeckText(const ServoNeck::State& head) {
+        switch (head.notice) {
+            case NeckNotice::kNotFound:
+                return "Head servos not found\nSwitch off their 5 V\n"
+                       "No neck? Hold orange button";
+            case NeckNotice::kKeepOff:
+                return head.servos_found < 2 ? "Head servos do not answer\nSwitch off their 5 V"
+                                             : "Head servos do not let go\nSwitch off their 5 V";
+            case NeckNotice::kPressToHold:
+                return "Hold the head still\nand press the orange\nbutton for 2 seconds";
+            case NeckNotice::kCalibrate:
+                return "Head not calibrated\nturn " + std::to_string(head.yaw_raw) + "   tilt " +
+                       std::to_string(head.pitch_raw);
+            default:
+                return "";
+        }
+    }
+
+    // Why the neck does not move the head, in words for the PC.
+    static const char* NeckProblem(const ServoNeck::State& head) {
+        switch (head.reason) {
+            case NeckReason::kNone:
+                return head.servos_found < 2
+                           ? "a head servo did not answer just now. The head may still move, so "
+                             "ask again"
+                           : "somebody has just put the head there, and it stays still until 5 "
+                             "seconds after they let go of the button";
+            case NeckReason::kNotCalibrated:
+                return "the neck is not calibrated, so it only reads its servos (see Neck in "
+                       "firmware/README.md)";
+            case NeckReason::kNotAsked:
+                return "the robot has started, and nobody has asked for it with the button yet";
+            case NeckReason::kLetGo:
+                return "a tool has let go of the head";
+            case NeckReason::kNoAnswer:
+                return "a head servo stopped answering; its 5 V or a wire may have failed";
+            case NeckReason::kLostPower:
+                return "a head servo lost its power for a moment";
+            case NeckReason::kMoved:
+                return "something blocked the head or turned it, so the neck let go";
+            case NeckReason::kOutOfReach:
+                return "the head hangs too far to one side to take hold of it";
+            case NeckReason::kNotConfirmed:
+                return "a head servo did not confirm that it holds";
+        }
+        return "";
+    }
+
+    // The same as an answer to a tool, with what the person has to do.
+    static std::string NeckAdvice(const ServoNeck::State& head) {
+        const std::string problem = NeckProblem(head);
+        switch (head.notice) {
+            case NeckNotice::kPressToHold:
+                return problem + ". Ask the person to hold the head still, with nothing around it, "
+                                 "and to press the orange button on top of the robot for 2 "
+                                 "seconds. Then the neck holds it there. No tool can do that for "
+                                 "them";
+            case NeckNotice::kKeepOff:
+                return problem + ". A servo does not answer as it should, or it has not let go. "
+                                 "Ask the person to switch off the 5 V of the head servos before "
+                                 "they touch the head";
+            case NeckNotice::kNone:
+                if (head.holding) {
+                    return problem;
+                }
+                [[fallthrough]];  // somebody has said that there is no neck
+            case NeckNotice::kNotFound:
+                return problem + ". No servo answers. If the robot has a neck, ask the person to "
+                                 "switch off the 5 V of its servos before they touch the head";
+            default:
+                return problem;
+        }
     }
 
     // Tool names and arguments match M5Stack StackChan's (firmware/main/hal/hal_mcp.cpp),
@@ -686,45 +905,47 @@ private:
             "self.robot.get_head_angles",
             "Returns the head's yaw and pitch in degrees. Neutral is {yaw: 0, pitch: 0}; "
             "negative yaw is the robot's left, positive pitch looks up. yaw and pitch are the "
-            "last angles the servos acknowledged; target_* is where the current move is going. "
-            "With measure: true it also reads the servos (two bus reads) and returns "
-            "measured_*, or null for a servo that did not answer. stalled means a move gave up "
-            "because the servo stopped acknowledging. torque is on, off or unknown per axis.",
+            "last order to the servos, or where the head hangs when nothing holds it; target_* "
+            "is where the current move is going. With measure: true it also returns measured_*, "
+            "where the servos were about a second ago or less. An angle is null when nobody knows "
+            "it, because its servo does not answer. stalled means the head did not get where it "
+            "was sent and the neck let go. torque is on, off or unknown per axis. holding is "
+            "false while the neck cannot move the head. problem says what is wrong and what to "
+            "ask the person.",
             PropertyList({Property("measure", kPropertyTypeBoolean, false)}),
             [this](const PropertyList& properties) -> ToolResult {
-                if (neck_->servos_found() == 0) {
-                    return std::unexpected("no head servo answered at boot; the head cannot move");
-                }
                 const bool measure = properties["measure"].value<bool>();
-                int measured_yaw = INT32_MIN;
-                int measured_pitch = INT32_MIN;
-                if (measure) {
-                    neck_->ReadMeasured(measured_yaw, measured_pitch);
+                const auto head = neck_->state();
+                if (head.servos_found == 0) {
+                    return std::unexpected(NeckAdvice(head));
                 }
                 cJSON* root = cJSON_CreateObject();
-                cJSON_AddNumberToObject(root, "yaw", neck_->yaw_deg());
-                cJSON_AddNumberToObject(root, "pitch", neck_->pitch_deg());
-                cJSON_AddNumberToObject(root, "target_yaw", neck_->yaw_target_deg());
-                cJSON_AddNumberToObject(root, "target_pitch", neck_->pitch_target_deg());
+                const auto add = [root](const char* name, int deg, bool is_known) {
+                    if (is_known) {
+                        cJSON_AddNumberToObject(root, name, deg);
+                    } else {
+                        cJSON_AddNullToObject(root, name);
+                    }
+                };
+                const bool knows_yaw = head.yaw_raw >= 0;
+                const bool knows_pitch = head.pitch_raw >= 0;
+                add("yaw", head.yaw, head.holding || knows_yaw);
+                add("pitch", head.pitch, head.holding || knows_pitch);
+                add("target_yaw", head.target_yaw, head.holding || knows_yaw);
+                add("target_pitch", head.target_pitch, head.holding || knows_pitch);
                 if (measure) {
-                    if (measured_yaw != INT32_MIN) {
-                        cJSON_AddNumberToObject(root, "measured_yaw", measured_yaw);
-                    } else {
-                        cJSON_AddNullToObject(root, "measured_yaw");
-                    }
-                    if (measured_pitch != INT32_MIN) {
-                        cJSON_AddNumberToObject(root, "measured_pitch", measured_pitch);
-                    } else {
-                        cJSON_AddNullToObject(root, "measured_pitch");
-                    }
+                    add("measured_yaw", head.measured_yaw, knows_yaw);
+                    add("measured_pitch", head.measured_pitch, knows_pitch);
                 }
-                cJSON_AddBoolToObject(root, "moving", neck_->moving());
-                cJSON_AddBoolToObject(root, "stalled",
-                                      neck_->yaw_stalled() || neck_->pitch_stalled());
+                cJSON_AddBoolToObject(root, "moving", head.moving);
+                cJSON_AddBoolToObject(root, "stalled", head.stalled);
                 cJSON* torque = cJSON_AddObjectToObject(root, "torque");
-                cJSON_AddStringToObject(torque, "yaw", ServoNeck::TorqueName(neck_->yaw_torque()));
-                cJSON_AddStringToObject(torque, "pitch",
-                                        ServoNeck::TorqueName(neck_->pitch_torque()));
+                cJSON_AddStringToObject(torque, "yaw", ServoNeck::TorqueName(head.yaw_torque));
+                cJSON_AddStringToObject(torque, "pitch", ServoNeck::TorqueName(head.pitch_torque));
+                cJSON_AddBoolToObject(root, "holding", head.holding);
+                if (!head.holding || head.servos_found < 2) {
+                    cJSON_AddStringToObject(root, "problem", NeckAdvice(head).c_str());
+                }
                 return root;
             });
 
@@ -741,57 +962,59 @@ private:
                                    SAFE_PITCH_MAX),
                           Property("speed", kPropertyTypeInteger, 150, 100, 1000)}),
             [this](const PropertyList& properties) -> ToolResult {
-                if (neck_->servos_found() == 0) {
-                    return std::unexpected("no head servo answered at boot; the head cannot move");
-                }
-                if (!neck_->torque_on()) {
-                    return std::unexpected(
-                        "torque is not on for both servos; turn it on with "
-                        "self.robot.set_head_torque first");
-                }
+                const auto head = neck_->state();
                 int yaw = properties["yaw"].value<int>();
                 int pitch = properties["pitch"].value<int>();
                 const int speed = properties["speed"].value<int>();
-                if (yaw == kKeepAxis) yaw = neck_->yaw_deg();
-                if (pitch == kKeepAxis) pitch = neck_->pitch_deg();
+                if (yaw == kKeepAxis) yaw = head.yaw;
+                if (pitch == kKeepAxis) pitch = head.pitch;
                 yaw = std::clamp(yaw, SAFE_YAW_MIN, SAFE_YAW_MAX);
                 pitch = std::clamp(pitch, SAFE_PITCH_MIN, SAFE_PITCH_MAX);
 
                 // Speed is half a degree per second per unit: 150 turns 75 degrees a second.
-                const int travel = std::max(std::abs(yaw - neck_->yaw_deg()),
-                                            std::abs(pitch - neck_->pitch_deg()));
+                const int travel =
+                    std::max(std::abs(yaw - head.yaw), std::abs(pitch - head.pitch));
                 const uint32_t duration_ms =
                     std::max<uint32_t>(120, static_cast<uint32_t>(travel * 2000 / speed));
                 if (!neck_->StartMove(yaw, pitch, duration_ms)) {
-                    return std::unexpected(
-                        "torque is not on for both servos; turn it on with "
-                        "self.robot.set_head_torque first");
+                    return std::unexpected(NeckAdvice(neck_->state()));
                 }
-                reflexes_->NoteCommandedMove(yaw, pitch);
+                if (reflexes_ != nullptr) reflexes_->NoteCommandedMove(yaw, pitch);
                 return true;
             });
 
         mcp_server.AddTool(
             "self.robot.set_head_torque",
-            "Hold the head in place, or let go of it so it can be posed by hand. Turning it "
-            "back on holds wherever the head is. Both servos are always tried; if one does not "
-            "answer, the error says which, and the head stays still until a later call "
-            "succeeds on both.",
+            "With on: false, let go of the head so it can be posed by hand. It always tries both "
+            "servos, and the error says which one did not confirm. Only the person can make the "
+            "neck hold the head again, with the button on top of the robot. So on: true returns "
+            "true if the neck holds the head already, and otherwise an error that says what to "
+            "ask them.",
             PropertyList({Property("on", kPropertyTypeBoolean)}),
             [this](const PropertyList& properties) -> ToolResult {
-                const bool on = properties["on"].value<bool>();
-                const auto result = neck_->SetTorque(on);
-                if (!result.ok()) {
-                    std::string failed = !result.yaw_ok && !result.pitch_ok ? "yaw and pitch"
-                                         : !result.yaw_ok                  ? "yaw"
-                                                                           : "pitch";
-                    return std::unexpected(
-                        "the " + failed + " servo did not acknowledge torque " +
-                        (on ? "on" : "off") + "; its torque state is unknown");
+                if (properties["on"].value<bool>()) {
+                    const auto head = neck_->state();
+                    if (!head.holding || head.servos_found < 2) {
+                        return std::unexpected(NeckAdvice(head));
+                    }
+                    return true;
                 }
-                return on;
+                const auto result = neck_->LetGo();
+                if (result.ok()) {
+                    return false;
+                }
+                const std::string failed = !result.yaw_ok && !result.pitch_ok ? "yaw and pitch"
+                                           : !result.yaw_ok                  ? "yaw"
+                                                                             : "pitch";
+                return std::unexpected("the " + failed +
+                                       " servo did not confirm that it let go. The robot keeps "
+                                       "trying. Ask the person to switch off the 5 V of the "
+                                       "head servos before they touch the head");
             });
 
+        if (reflexes_ == nullptr) {
+            return;
+        }
         mcp_server.AddTool(
             "self.robot.set_reflexes",
             "Turn the head's idle glances, breathing and speaking nods on or off, for example "
@@ -848,13 +1071,12 @@ private:
                 display_->SetEmotion("thinking");
             }
         }
-        if (type == "pat" && neck_ != nullptr && neck_->torque_on() && reflexes_ != nullptr &&
-            reflexes_->enabled()) {
-            const int yaw = neck_->yaw_deg();
-            const int pitch = std::max(SAFE_PITCH_MIN, neck_->pitch_deg() - 6);
-            neck_->StartMove(yaw, pitch, 150);
-            // The breath brings the head back up from here.
-            reflexes_->NoteCommandedMove(yaw, neck_->pitch_deg());
+        if (type == "pat" && reflexes_ != nullptr && reflexes_->enabled()) {
+            const auto head = neck_->state();
+            if (neck_->StartMove(head.yaw, std::max(SAFE_PITCH_MIN, head.pitch - 6), 150)) {
+                // The breath brings the head back up from here.
+                reflexes_->NoteCommandedMove(head.yaw, head.pitch);
+            }
         }
     }
 
@@ -972,16 +1194,16 @@ private:
     }
 
 public:
-    MosaicoChanBoard() : ai_button_(AI_BUTTON_GPIO) {
+    MosaicoChanBoard() {
         InitializePower();
+        InitializeServoNeck();
         InitializeI2c();
         InitializeBattery();
-        InitializeButtons();
         InitializeDisplay();
         InitializeTouch();
         InitializeCamera();
         InitializeTools();
-        InitializeServoNeck();
+        InitializeNeckTools();
         InitializeHeadSensors();
     }
 

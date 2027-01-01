@@ -21,7 +21,7 @@ class BoardOverlayTest(unittest.TestCase):
             config = main / "Kconfig.projbuild"
             cmake = main / "CMakeLists.txt"
             config.write_text(add_board.KCONFIG_ANCHOR)
-            cmake.write_text(add_board.CMAKE_ANCHOR)
+            cmake.write_text(add_board.CMAKE_ANCHOR + add_board.REQUIRES_ANCHOR)
             (main / "application.cc").write_text(ACTIVATION_TASK)
             source = root / "source"
             source.mkdir()
@@ -43,6 +43,7 @@ class BoardOverlayTest(unittest.TestCase):
             self.assertGreater(copied.stat().st_mtime, obj.stat().st_mtime)
             self.assertEqual(config.read_text().count(add_board.KCONFIG_ENTRY), 1)
             self.assertEqual(cmake.read_text().count(add_board.CMAKE_ENTRY), 1)
+            self.assertEqual(cmake.read_text().count(add_board.REQUIRES_ENTRY), 1)
 
 
 BOARD_DIR = Path(__file__).resolve().parents[1] / "boards" / "mosaicochan"
@@ -79,7 +80,9 @@ class NoServerTest(unittest.TestCase):
         main = root / "main"
         main.mkdir()
         (main / "Kconfig.projbuild").write_text(add_board.KCONFIG_ANCHOR)
-        (main / "CMakeLists.txt").write_text(add_board.CMAKE_ANCHOR)
+        (main / "CMakeLists.txt").write_text(
+            add_board.CMAKE_ANCHOR + add_board.REQUIRES_ANCHOR
+        )
         app = main / "application.cc"
         app.write_text(application_text)
         with patch.object(sys, "argv", ["add_board.py", str(root)]):

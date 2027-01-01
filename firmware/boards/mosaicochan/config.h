@@ -111,15 +111,28 @@
 #define SERVO_YAW_ID 1    // pan
 #define SERVO_PITCH_ID 2  // tilt
 
-// Calibration. Measure these on the bench rig: the centre is the raw position
-// (0..1023) where the head looks straight ahead and level, and the direction
-// is -1 when a positive angle turns the wrong way. Steps per degree use M5's
-// 0.3125 deg/step (16 steps per 5 degrees) until it is measured.
+// Calibration. Measure these on your robot, as "Neck" in firmware/README.md
+// explains: the centre is the raw position (0..1023) where the head looks
+// straight ahead and level, and the direction is -1 when the number shrinks
+// while the head turns to its right (yaw) or looks up (pitch). Steps per degree
+// use M5's 0.3125 deg/step (16 steps per 5 degrees) until it is measured.
 #define SERVO_YAW_CENTER_POS 512
 #define SERVO_PITCH_CENTER_POS 512
 #define SERVO_YAW_DIRECTION 1
 #define SERVO_PITCH_DIRECTION 1
 #define SERVO_STEPS_PER_5_DEG 16
+// How much the neck may do. Go up one stage at a time, as "Neck" in
+// firmware/README.md explains. Its part "Before stage 1" says what is still open:
+// until that is solved, leave this at 0. With the wrong numbers above, the first
+// movement can push the head against the case.
+//   0  The head stays limp. The screen shows the position of both servos, to
+//      measure the numbers above.
+//   1  After a long press of the button the neck holds the head, and moves it
+//      only when a tool asks for it.
+//   2  It also moves by itself: it glances around, breathes and nods.
+#ifndef SERVO_NECK_STAGE
+#define SERVO_NECK_STAGE 0
+#endif
 
 // Angle limits in degrees, clamped where a tool call arrives and again where a
 // position is written to the servo. Positive pitch looks up. On the case models
@@ -129,6 +142,15 @@
 #define SAFE_YAW_MAX 90
 #define SAFE_PITCH_MIN -5
 #define SAFE_PITCH_MAX 40
+
+// Where the neck may take hold of a limp head. It can hang a little past the
+// limits above, until the printed parts stop it (about -15 and 47 on the case
+// models), and the first move brings it back. Further out the calibration is
+// wrong or a horn has slipped, so the neck refuses.
+#define HOLD_YAW_MIN -100
+#define HOLD_YAW_MAX 100
+#define HOLD_PITCH_MIN -18
+#define HOLD_PITCH_MAX 50
 
 #define BOOT_INIT_YAW_DEG 0
 #define BOOT_INIT_PITCH_DEG 0

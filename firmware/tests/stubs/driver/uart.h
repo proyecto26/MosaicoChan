@@ -14,11 +14,17 @@ inline esp_err_t uart_set_pin(uart_port_t,int,int,int,int){return 0;}
 inline bool uart_is_driver_installed(uart_port_t){return false;}
 inline esp_err_t uart_driver_install(uart_port_t,int,int,int,void*,int){return 0;}
 inline esp_err_t uart_flush_input(uart_port_t){return 0;}
-inline int uart_write_bytes(uart_port_t,const char*,size_t n){return (int)n;}
-inline esp_err_t uart_wait_tx_done(uart_port_t,TickType_t){return 0;}
+// What the driver has sent.
+inline std::vector<uint8_t> uart_tx;
+inline int uart_write_bytes(uart_port_t,const char* bytes,size_t n){uart_tx.insert(uart_tx.end(),bytes,bytes+n);return (int)n;}
+// The shortest time that the driver has waited for anything.
+inline TickType_t uart_shortest_wait = portMAX_DELAY;
+inline void uart_note_wait(TickType_t ticks){if(ticks<uart_shortest_wait)uart_shortest_wait=ticks;}
+inline esp_err_t uart_wait_tx_done(uart_port_t,TickType_t ticks){uart_note_wait(ticks);return 0;}
 // Supply complete wire replies to the real driver, including the status byte.
 inline std::vector<uint8_t> uart_rx;
-inline int uart_read_bytes(uart_port_t, void* out, uint32_t n, TickType_t) {
+inline int uart_read_bytes(uart_port_t, void* out, uint32_t n, TickType_t ticks) {
+    uart_note_wait(ticks);
     if (uart_rx.size() < n) return 0;
     std::memcpy(out, uart_rx.data(), n);
     uart_rx.erase(uart_rx.begin(), uart_rx.begin() + n);
