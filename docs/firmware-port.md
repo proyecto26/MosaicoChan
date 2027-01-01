@@ -1,6 +1,6 @@
 # Firmware port: StackChan on the ESP-Mosaico
 
-Last updated: 2026-12-13. Tracking issues: #6, #7, #8.
+Last updated: 2027-01-01. Tracking issues: #6, #7, #8.
 
 ## Decision
 
@@ -38,7 +38,7 @@ MosaicoChan uses:
 | --- | --- | --- |
 | Servo bus | UART1, TX GPIO47, RX GPIO46, 1 Mbaud | H1 pins 4 and 2. UART0 (GPIO58/59) stays the console. |
 | Head sensors | External I2C, SDA GPIO0, SCL GPIO1, 400 kHz | MPR121 0x5A (0x5B on v1.0, where touch already uses 0x5A), APDS-9960 0x39, PN532 0x24. On v1.2, attach to the camera's `I2C_NUM_1` bus instead of opening a second master on the same pins. |
-| Servo and sensor power | 5 V output, enabled by driving GPIO60 low | Already done by the base board code. |
+| Sensor power | 3.3 V output of the slot, enabled by driving GPIO60 low | Already done by the base board code. The servos have [their own 5 V supply](wiring.md#power) at the neck. |
 
 The camera works only in the left slot (H2) and the dock takes the right slot (H1), so the Interaction Module and its WS2812 LEDs have no slot. LEDs, if wanted, go on a free H1 GPIO.
 
@@ -55,10 +55,10 @@ The camera works only in the left slot (H2) and the dock takes the right slot (H
 
 These need one bench session with the BaseBoard v1.2 schematic, a multimeter and a logic analyser:
 
-1. The voltage the SCS0009 drives on its data line. If it is 5 V, GPIO46 needs a level shifter or a divider.
-2. How much current the 5 V output can give. Two servos can draw up to 2 A at stall; the plan assumes a separate 5 V supply into the dock.
+1. The voltage the SCS0009 drives on its data line. Its [datasheet](https://files.seeedstudio.com/products/Feetech/SCS0009-Specifications.pdf) reads 2 to 5 V as high, so the 3.3 V of GPIO47 is enough, but it does not give the level of the answer. The [test of each servo](../firmware/README.md#first-each-servo-alone) measures it. Above 3.3 V, or while nobody knows, GPIO46 needs [a buffer](wiring.md#servo-bus).
+2. How much current the 5 V output of the slot can give. Nothing uses it: two servos can draw about 1.6 A at stall, so they have their own supply.
 3. Whether GPIO0 or GPIO46 is a strapping pin on the S31, and what pull-ups the base board has on GPIO0/GPIO1.
-4. Degrees per servo step. Sources say 0.293, 0.3125 or 0.195. The neck code uses M5's 0.3125 until it is measured.
+4. Degrees per servo step. Sources say 0.293, 0.3125 or 0.195. The neck code uses M5's 0.3125 until the [calibration](../firmware/README.md#calibration-with-the-head) has measured it.
 5. Whether the 3.3 V pin can supply the PN532 while it transmits.
 
 ## Sources

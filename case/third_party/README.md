@@ -29,6 +29,6 @@ Official ESP-Mosaico enclosure models, published by the ESP-Mosaico team on [Mak
 | `esp-mosaico_enclosure.stl` | `ESP-MOSAICO.stl` | MakerWorld model 3323223 (id read from the file header) |
 | `esp-mosaico_battery_base.stl` | `power_Topx4_V5_PTEST.stl` | [ESP-Mosaico Battery Base Module](https://makerworld.com/en/models/3716860-esp-mosaico-battery-base-module) |
 
-The enclosure is the measurement reference for the dock. The battery base is for the official 803232 battery and its PCB, and is the source of the magnet positions.
+The enclosure is the measurement reference for the dock. The battery base is for the official 803232 battery and its PCB, and is one of the sources for the place of the magnets.
 
 If you are the owner of any of these files and want them removed or relicensed, please open an issue.

@@ -1,4 +1,99 @@
-# Assembly validation (SolidCraft)
+# Assembly validation
+
+Everything about the v0.5 dock below was checked in CAD. Nobody has printed it yet. There are three lists for the real parts, in this order:
+
+- [Each servo alone](#each-servo-alone), before it goes into the bracket
+- [The first print](#the-first-print), by hand and without power
+- [Before you switch the 5 V on](#before-you-switch-the-5-v-on)
+
+## Dock v0.5
+
+The [viewer](index.html#dock) shows the FDM set. Select **X-ray** at step 6 to see each block over the magnet of the Mosaico (amber) with the M3 screw beside it (ring), or **Replay fit** to watch the blocks go in. The STL button downloads the exact print mesh. The SolveSpace assembly uses the original shell with tabs.
+
+| CAD measurement | FDM, flat shell | MJF, shell with tabs |
+|---|---:|---:|
+| Pocket, across × up × deep (mm) | 3.3 × 5.3 × 10.4 | 3.2 × 5.2 × 10.2 |
+| Plastic in front of the magnets (mm) | 0.60 | 0.80 |
+| Centre of the pocket, measured in the mesh (mm) | (18.00, 20.30) | (18.00, 20.30) |
+| Pocket to M3 hole (mm) | 0.810 | 0.960 |
+| Pocket to the groove for the screw heads (mm) | 0.560 | 0.660 |
+| Pocket to the bay in the back (mm) | 1.100 | 1.150 |
+| M3 hole, and thread each screw has in the plate (mm) | 2.8, 4.98 | 2.6, 4.99 |
+| Room in front of the header, and behind its 3.2 mm tails (mm) | 0.50, 2.75 | 0.75, 2.75 |
+| Widest solder joint on a tail that goes into the ear (mm) | 1.8 | 1.8 |
+| Shell behind each block, which keeps it in (mm³) | 24.5 | 18.0 |
+| SolidCraft 0.78.0 volume (mm³) | 18,564.76 | 18,145.39 |
+
+The pose of the magnets comes from a photo of four loose 10 × 5 × 3 mm blocks on the back of a real Mosaico. The camera was fitted to the corners and the screws of the module, and the places are good to about ±0.3 mm. The blocks stood 3 mm across, 5 mm up and down and 10 mm out, centred at 19.72 mm to the side and 19.51 mm up or down on average. Nothing was measured inside the module.
+
+- Run `python case/src/check_fdm.py` for the pockets, the hardware, the way the Mosaico goes on and the motion. It checks each complete set of parts, nylon and filament, each with its own horn pockets. With nominal parts, tilt clears from −5° to +45° in 1° steps, with 1.2 mm to the back bracket at +40°. Pan clears in 5° steps at −5°, 0° and +45° of tilt. The head includes the magnets and the header with its solder joints. No wires and no cables.
+- The slots for the ears of the servos are tighter in the nylon brackets. If their holes print 0.05 mm small per side, the ears rub and the slots need a file. The filament brackets still take the servos there.
+- Looking down, the head first touches the feet and the front bracket, at −15.5°. Looking up, it touches the back bracket at 47.5°. The limits are −5° and +45°, and the firmware stops at +40°.
+- In slices every 0.2 mm along the three axes, two places are thinner than 0.8 mm. One is the web between each pocket and the groove beside it, for 1 mm of depth or less. The other is the 0.6 mm in front of the magnets in the filament dock.
+- Each STEP of the dock opens in SolidCraft as one closed solid without warnings. The assembly has six closed solids.
+- `case/src/slvs_dock.py` writes the dock for SolveSpace 3.3 from the same sizes. Its sketches are fully constrained: every group has as many equations as unknowns. Without the bevel around the front, which it leaves out, its solid differs from the CadQuery one by 2.5 mm³ of 18,476, all of it in the facets of the curves.
+- The STEP, GLB and Blender assemblies hold the v0.5 dock at the rounded SolveSpace heights. The bracket seat is at 16.5 mm, the dock centre at 41.1 mm and the tilt axis at 44.6 mm. The FDM checks and the viewer use 16.46, 41.068 and 44.568 mm, from [`neck.py`](../case/src/neck.py). All of them rest on a gap of 4.67 mm between the feet and the brackets that nobody has measured ([what to do with yours](#the-first-print)).
+- The wires in the viewer do not run through any printed part, servo, screw, plug or socket at the end of each build step, nor in the finished robot at −5°, 0°, 10°, 20°, 30° and 40° of tilt and up to 90° of pan. They are drawn from typical sizes, and real ones bend as they like. The cable of the supply leaves beside the back bracket. It keeps 7 mm to the shell with the head level, and 1.2 mm at 40°.
+- In Chromium at 1360 × 880 and 390 × 844, every step opened without errors and the replay returned to step 6. The downloaded STL and the 18 files of the SolveSpace ZIP matched the repo byte for byte. To check the embedded files run `python case/src/viewer_parts.py --check` and `python case/solvespace/pack_viewer.py --check`.
+
+## Each servo alone
+
+Do this before the servos go into the bracket. In the robot they share one white wire, and both ship with the same ID.
+
+1. Give ID 2 to the one that will tilt the head, with only that one connected. The other one stays at 1.
+2. Take each one through the [bench test in the firmware guide](../firmware/README.md#first-each-servo-alone). It needs a USB adapter for bus servos, a 5 V supply with a switch and a current limit, and an oscilloscope. It finds out what a servo does when its 5 V fail and come back, which nobody has written down for the SCS0009. A servo that fails does not go into the robot.
+3. The last step of that test measures the white wire. Write the number down. It decides [how to join `46`](wiring.md#servo-bus).
+4. Then try [both servos on the Mosaico, still without a head](../firmware/README.md#then-both-servos-without-the-head).
+
+## The first print
+
+Nobody has printed the v0.5 dock or the shell that goes with it in filament. Go through this list by hand, with nothing powered. The [list for filament printers](../case/fdm/README.md#first-print) adds the sizes worth writing down.
+
+1. Try both servos in the brackets, one horn in the feet and the other in the shell, before you assemble anything. The size of the horn in the CAD is a guess.
+2. Build the neck with the feet, the horn and its screw. Measure the gap between the top of the feet and the underside of the brackets. The models use 4.67 mm. With another number, follow [If your neck is lower](../case/README.md#if-your-neck-is-lower).
+3. Stand a block in each corner of the dock. It has to snap in and stay while the Mosaico is on.
+4. Solder the four wires to the real header and try it. The joints can be up to 1.8 mm wide, and the Mosaico has to reach the stop in the ear with them on.
+5. Hold the robot by its feet over a cloth and turn it until the face looks down. The Mosaico has to stay on. Then slide it off by hand.
+6. Join the wires, tuck them in and move the head by hand from −5 to +40 degrees and 90 degrees to each side. Nothing should rub, and no wire should pull.
+
+The pull in [design-decisions.md](design-decisions.md#4-mosaico-mount-magnets-and-a-slide-on-header) is an estimate. A second Mosaico next to the dock has not been tried either.
+
+## Before you switch the 5 V on
+
+This list is for the robot once it is built. Whoever owns it does the checks and writes down each result with the date and the firmware commit. If one fails, stop there.
+
+With nothing powered:
+
+1. The robot has passed [the first print](#the-first-print), also with the face looking down. Both servos have passed [their tests](#each-servo-alone), also the one on the Mosaico.
+2. `GND` has continuity with the USB-C shell, and there is none between the + and the − of the socket. The + goes to `IN`, and the pin `5V` is free.
+3. `46` goes straight to the white wires only if they were measured at 3.3 V or less. In any other case there is [a buffer](wiring.md#servo-bus) in between.
+4. The capacitor has its stripe on the − of the plug.
+5. With all wires in, the head goes by hand from −5 to +40 degrees and 90 degrees to each side without rubbing.
+6. The firmware on the Mosaico has `SERVO_NECK_STAGE` at 0, as every new build, and its [log](../firmware/README.md#logs) says so. So the head stays limp, whatever happens.
+
+Then with power:
+
+7. The supply alone gives 5 V, with the + on the side of the red wire. It has a switch within reach, and the current limit from the firmware guide.
+8. [Switch it on](wiring.md#switch-it-on-and-off). Nothing moves, and the screen shows the positions of both servos.
+9. Follow the [calibration with the head](../firmware/README.md#calibration-with-the-head). First you turn the head by hand and write down its numbers. Then the neck moves only when a tool asks, and at the end also by itself.
+10. After the first ten minutes of movement switch everything off and feel the servos and the joints. None of them should be hot.
+
+If some of this is not ready, leave the servos disconnected. The face and the touch screen work without them, and so does the voice once your server runs. The robot can be shown that way.
+
+## Reading a tag through the back
+
+The PN532 is not in the robot yet, and nobody has read a tag through these parts. Before drawing a holder for [its place behind the neck](design-decisions.md#2-sensors-inside-the-head), test it on the desk with the real sticker of a product:
+
+1. Put the board behind a printed piece as thick as the real wall, first alone and then with everything that will be around it, such as the magnets and the servos.
+2. Measure the distance from the outside of that wall, where the product touches.
+3. Tap ten times, more than two seconds apart, because the firmware ignores the same tag within two seconds. All ten have to be read, and the face has to change within 100 ms.
+4. Repeat it with the head moving.
+
+A reader that stands beside the robot is the simplest way out if none of this works in time.
+
+## Earlier v0.2 measurements and illustrations
+
+The following measurements, mass estimates and static renders are historical. Use the placements above for the current downloadable files.
 
 Checked on 2026-12-04 with SolidCraft 0.54.1 (`solidcraft-cli mcp --headless`), driven over its MCP server.
 No STEP file in the repo was changed; the assembly below exists only in the exported files in
@@ -53,9 +148,9 @@ on the parts in `case/fdm`. The servo horn is a stand-in, because Feetech does n
 
 * At 12.8 the shaft of the pan servo would sit 1.2 mm inside the feet. With the horn in its pocket the
   bracket sits at about 16.5 mm and the tilt axis at about 44.6 mm. The SolveSpace files and the web
-  viewer use these heights. The renders and the Blender file still use 12.8 and 40.9.
-* At 16.5 the head no longer reaches the feet when it looks down. The dock touches the front bracket
-  past -14 degrees.
+  viewer use these heights. The earlier still renders use 12.8 and 40.9.
+* At 16.5 the head no longer reaches the feet when it looks down. The v0.2 dock used here touches the
+  front bracket past -14 degrees.
 * Looking up, the shell touches the back bracket at 47 degrees. The gap is 0.3 mm at +45 and more than
   1 mm at +40, so the firmware stops at +40.
 * Pan is clear all the way round at -5, 0 and +45 degrees of tilt, in 5 degree steps, without a cable.
@@ -142,9 +237,9 @@ To repeat the export check, run `solvespace-cli export-mesh -t 0.02 -o "%-check.
 
 ## Blender assembly with pan and tilt
 
-`case/docs/mosaicochan_assembly.blend` holds the parts to print, imported from the repo STLs and placed with the offsets above: `MC_dock` (v0.2), `MC_shell` (`shell_mosaicochan`), `MC_feet`, `MC_bracket_f` and `MC_bracket_b`, plus the official ESP-Mosaico enclosure as a reference (`MC_esp_mosaico_enclosure`, an open bezel, so the module shows no display). Units are millimetres. Every bounding box matches the SolidCraft assembly to 0.01 mm.
+`case/docs/mosaicochan_assembly.blend` holds the parts to print, imported from the repo STLs and placed at the heights above: `MC_dock` (v0.5), `MC_shell` (`shell_mosaicochan`), `MC_feet`, `MC_bracket_f` and `MC_bracket_b`, plus the official ESP-Mosaico enclosure as a reference (`MC_esp_mosaico_enclosure`, an open bezel, so the module shows no display). Units are millimetres. The collection retains both animation actions. Its neutral part heights were checked after reloading the file.
 
-Two empties drive the movement. `PAN_axis_Z` sits on the pan axis (centre of the horn pocket in the feet) and carries the brackets and the head. `TILT_axis_X` sits on the tilt axis (Z = 40.9 mm) and carries the shell, the dock and the module; its X rotation is minus the tilt, limited to -5..+45 degrees. The pan limit is +-90 degrees.
+Two empties drive the movement. `PAN_axis_Z` sits on the pan axis (centre of the horn pocket in the feet) and carries the brackets and the head. `TILT_axis_X` sits on the tilt axis (Z = 44.6 mm) and carries the shell, the dock and the module; its X rotation is minus the tilt, limited to -5..+45 degrees. The pan limit is +-90 degrees.
 
 In the bracket the pan servo pocket is 12.46 mm wide for the 12.1 x 23.2 mm SCS0009 body (12.36 mm for the tilt servo), standing, with the output down into the feet; the tilt servo lies above it with its output to the right wall of the shell and a pin into the left wall. The servos are not modelled.
 
