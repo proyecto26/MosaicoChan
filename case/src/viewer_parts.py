@@ -1,22 +1,27 @@
 """Refresh or check the 3D parts embedded in docs/index.html.
 
 The page shows the printed parts of case/fdm in their place on the robot, plus
-the servo and the horn drawn in check_fdm.py. Screws, nuts, magnets, the header
-and the Mosaico are drawn by the page itself.
+the servo and the horn drawn in check_fdm.py. Screws, magnets, the header and the
+Mosaico are drawn by the page itself, at the height of the neck that this script
+writes beside the parts (neck.py).
 
 Run:  python3 viewer_parts.py            write the parts into the page
-      python3 viewer_parts.py --check    fail if a file in case/fdm changed since then
+      python3 viewer_parts.py --check    fail if a part or the neck changed since then
 Requires: numpy, scipy, Pillow, trimesh, manifold3d (--check needs none of them)
 """
 import base64
 import hashlib
 import json
+import re
 import sys
 import zlib
 from pathlib import Path
 
+import neck
+
 ROOT = Path(__file__).resolve().parents[2]
 HTML = ROOT / "docs" / "index.html"
+POSE = ROOT / "case" / "solvespace" / "pose.py"
 MARKER = '<script id="meshes" type="application/json">'
 FILES = ("mosaico_dock_fdm", "shell_mosaicochan_fdm", "feet_SCS0009_fdm",
          "bracket_SCS0009_f_fdm", "bracket_SCS0009_b_fdm")
@@ -24,6 +29,10 @@ FILES = ("mosaico_dock_fdm", "shell_mosaicochan_fdm", "feet_SCS0009_fdm",
 
 def hashes():
     return {f: hashlib.sha256((ROOT / "case/fdm" / (f + ".stl")).read_bytes()).hexdigest()[:16] for f in FILES}
+
+
+def height():
+    return round(neck.SEAT, 3)
 
 
 def split(html):
@@ -35,8 +44,9 @@ def solids():
     """Every part in the frame of the robot: Z up, feet on Z = 0, face towards -Y."""
     sys.argv = sys.argv[:1]
     import check_fdm as c
-    turn = {"dock": (0.727, -17.5, c.SEAT + 24.608), "shell": (0.727, -17.5, c.SEAT + 24.608), "feet": (0, 0, 0),
-            "front": (0.727, 4.727, c.SEAT), "back": (0.727, 4.727, c.SEAT)}
+    head, front = (0.727, -17.5, neck.SEAT + 24.608), (0.727, 4.727, neck.SEAT)
+    back = (0.727, 4.727 + float(c.SHUT[1]), neck.SEAT)   # where the closed back half really is
+    turn = {"dock": head, "shell": head, "feet": (0, 0, 0), "front": front, "back": back}
     out = {k: c.load(k).translate(v) for k, v in turn.items()}
     if c.failed:
         raise SystemExit("Fix the parts first: " + ", ".join(c.failed))
@@ -129,9 +139,13 @@ def main():
     html = HTML.read_text(encoding="utf-8")
     start, end = split(html)
     if "--check" in sys.argv:
-        if json.loads(html[start:end]).get("source") != hashes():
-            raise SystemExit("The page shows other parts than case/fdm. Run viewer_parts.py without --check.")
-        print("The page shows the %d parts of case/fdm." % len(FILES))
+        page = json.loads(html[start:end])
+        if page.get("source") != hashes() or page.get("seat") != height():
+            raise SystemExit("The page shows other parts or another neck. Run viewer_parts.py without --check.")
+        pose = float(re.search(r"^SEAT = ([\d.]+)", POSE.read_text(encoding="utf-8"), re.M)[1])
+        if abs(pose - neck.SEAT) > 0.06:
+            raise SystemExit("SEAT is %g in pose.py and %.2f in neck.py." % (pose, neck.SEAT))
+        print("The page shows the %d parts of case/fdm, with the neck at %.2f mm." % (len(FILES), neck.SEAT))
         return
     meta, blob = {}, b""
     for name, solid in solids().items():
@@ -139,7 +153,7 @@ def main():
         meta[name]["at"] = len(blob)
         blob += data
         print("%-6s %6d triangles %6d vertices" % (name, meta[name]["i"] // 3, meta[name]["v"]))
-    text = json.dumps({"source": hashes(), "parts": meta, "data": base64.b64encode(zlib.compress(blob, 9)).decode()},
+    text = json.dumps({"source": hashes(), "seat": height(), "parts": meta, "data": base64.b64encode(zlib.compress(blob, 9)).decode()},
                       separators=(",", ":"))
     print("%d KB in the page" % (len(text) // 1024))
     HTML.write_bytes((html[:start] + text + html[end:]).encode("utf-8"))

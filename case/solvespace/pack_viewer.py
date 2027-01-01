@@ -7,21 +7,33 @@ from pathlib import Path
 import re
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
+from pose import pose
+
 ROOT = Path(__file__).resolve().parents[2]
 CAD = ROOT / "case" / "solvespace"
 HTML = ROOT / "docs" / "index.html"
 MARKER = '<script id="archive" type="application/octet-stream">'
+POSES = {  # pan, tilt, exploded
+    "MosaicoChan.slvs": (0, 0, False),
+    "Exploded.slvs": (0, 0, True),
+    "Pan40_Tilt30.slvs": (40, 30, False),
+}
 PROJECTS = (
-    "MosaicoChan.slvs", "Exploded.slvs", "Pan40_Tilt30.slvs",
+    *POSES,
     "Edit-shell.slvs", "Edit-feet.slvs", "Edit-front-bracket.slvs", "Edit-back-bracket.slvs",
 )
 
 
 def sources():
+    for name, view in POSES.items():
+        if (CAD / name).read_bytes() != pose(*view):
+            raise SystemExit(f"{name} is not what pose.py writes now. Delete it and write it again.")
     # Follow the actual CAD links and never include local experiments or autosaves.
     files = {}
     pending = [CAD / name for name in (*PROJECTS, "README.md", "pose.py")]
     pending += [ROOT / "LICENSE", ROOT / "case/third_party/stack-chan/LICENSE"]
+    # Exact print mesh for the dock button. The viewer mesh is quantized.
+    pending.append(ROOT / "case/fdm/mosaico_dock_fdm.stl")
     while pending:
         path = pending.pop().resolve()
         key = path.relative_to(ROOT).as_posix()

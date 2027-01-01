@@ -33,17 +33,17 @@ STACK = os.path.join(CASE, "third_party", "stack-chan")
 OUT = os.path.join(CASE, "fdm")
 
 # ----------------------------------------------------------------- parameters
-FIT = 0.3                 # clearance around the Mosaico (0.2 in the MJF dock)
-NUT_AF = 5.8              # M3 nut trap across flats
-MAG_SIZE = (5.3, 10.6)    # magnet pocket for 10 x 5 mm
+FIT = 0.3                 # gap between the Mosaico and the ear (0.2 in the MJF dock)
+RAIL_W = 4.1              # rails for the screw heads of the Mosaico (4.0 in the MJF dock)
+M3_TAP = 2.8              # hole the M3 screws cut their thread in (2.6 in the MJF dock, holes print small)
+MAG_SIZE = (3.3, 5.3)     # pocket for a standing magnet of 10 x 5 x 3 mm
+SKIN = 0.6                # plastic in front of it, 3 layers over a gap of 3.3 mm (0.8 in the MJF dock)
 M3_CLEAR = 3.4            # M3 clearance holes in the shell lugs (3.0 in stock)
 LABEL = "mosaico-chan"
 LABEL_LEN = 43.0          # length of the lettering along the side wall
 LABEL_Y = 5.0             # centre of the lettering, distance from the front
 LABEL_DEPTH = 0.5
 RIB_T = 2.0               # thickness of the rib under the pivot tube
-USB_GAP = 15.0            # gap in the bottom lip of the dock, a USB-C plug is up to 12.4 wide
-SLOT_BEVEL = (1.0, 1.5)   # wire slot of the dock, lets 3.2 mm header tails in
 EAR_FIT = 0.15            # added per side to the slots for the servo ears (0.04 in stock)
 BOSS_R = 6.25             # half holes around the servo boss (6.08 in stock, the boss is 6.05)
 M2_CLEAR = 2.4            # hole for the M2 screw of the tilt servo (2.0 in stock)
@@ -97,12 +97,15 @@ def one(wp):
 
 # ----------------------------------------------------------------------- dock
 def dock():
-    md.FIT, md.EAR_X_IN = FIT, md.MOS_W / 2 + FIT
-    md.NUT_AF, md.MAG_SIZE = NUT_AF, MAG_SIZE
-    md.TAB_RELIEF = False
-    md.EAR_CHAMFER = 1.2
-    md.USB_GAP, md.SLOT_BEVEL = USB_GAP, SLOT_BEVEL
-    return one(md.build())
+    """The same dock with other numbers. They go back afterwards, for whoever uses mosaico_dock next."""
+    other = dict(FIT=FIT, EAR_X_IN=md.MOS_W / 2 + FIT, RAIL_W=RAIL_W, M3_TAP=M3_TAP, MAG_SIZE=MAG_SIZE, SKIN=SKIN,
+                 TAB_RELIEF=False, EAR_CHAMFER=1.2, BAY_CHAMFER=2.0)
+    before = {k: getattr(md, k) for k in other}
+    try:
+        vars(md).update(other)
+        return one(md.build())
+    finally:
+        vars(md).update(before)
 
 
 # ----------------------------------------------------------------------- feet
@@ -190,9 +193,9 @@ def shell():
         (+1, 21.553, 13.5, [(6.0, 7.35), (7.65, 7.35)]),
         (+1, 23.253, 7.5, arc(3.5, 7.5, 4.10, 180, 360)),
     ]
-    # the servo horn drops into the cross-shaped pocket, keep its path open,
-    # and the round accessory hole next to it
-    horn = box(10, 23.2, 15.0, 20.0, -9.0, 17.8).union(box(10, 23.2, 0.0, 30.0, 1.0, 6.0))
+    # the servo horn drops into the cross-shaped pocket, keep its path open down to
+    # the floor at 23.25, and the round accessory hole next to it
+    horn = box(10, 23.5, 15.0, 20.0, -9.0, 17.8).union(box(10, 23.5, 0.0, 30.0, 1.0, 6.0))
     hole = cq.Workplane("YZ").center(17.5, 15.25).circle(2.45).extrude(60).translate((-30, 0, 0))
     for side_x, face_x, top, low in wedges:
         run = 25.05 - face_x + 0.3             # ends 0.3 mm inside the side wall
@@ -268,7 +271,7 @@ PARTS = {                 # name: (builder, direction that points up when printi
                 ("bracket_SCS0009_b_fdm", lambda: bracket("b"), "-Y")],
     "shell": [("shell_mosaicochan_fdm", shell, "+Y")],
 }
-TURN = {"+Z": 0, "+Y": 90, "-Y": -90}          # rotation about X
+TURN = {"+Z": 0, "+Y": 90, "-Y": -90}                     # rotation about X
 
 
 if __name__ == "__main__":
